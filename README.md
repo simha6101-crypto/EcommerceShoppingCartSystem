@@ -2,6 +2,7 @@
 
 A Java E-Commerce Shopping Cart System with an interactive web dashboard, console menu, and automatic demo mode, featuring:
 
+- **Live GitHub Pages Demo:** https://simha6101-crypto.github.io/EcommerceShoppingCartSystem/ ([index.html](index.html), [styles.css](styles.css), [app.js](app.js))
 - **Product catalog management** (`Product`, `ProductCatalog`)
 - **Active cart session tracking with 15-minute expiry** (`ShoppingCart`, `CartItem`, `CartSessionManager`)
 - **Category-based GST tax calculation** (`TaxCalculator`, `CategoryTaxCalculator`)

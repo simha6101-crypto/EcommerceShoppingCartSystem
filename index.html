@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>E-Commerce Shopping Cart System</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">Java 17 + Web</span>
+        <h1>E-Commerce Shopping Cart System</h1>
+        <p class="subtitle">
+          Interactive simulation of <code>ECommerceSystem.java</code> — Catalog, Cart Sessions, Category GST, Payment Gateways &amp; Checkout.
+        </p>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="btn-run-demo" class="btn btn-primary">Run Lecturer Demo</button>
+        <button type="button" id="btn-reset-all" class="btn btn-ghost">Reset Data</button>
+        <a
+          class="btn btn-outline"
+          href="https://github.com/simha6101-crypto/EcommerceShoppingCartSystem/blob/main/ECommerceSystem.java"
+          target="_blank"
+          rel="noopener noreferrer"
+        >View Java Source</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-layout">
+    <!-- Status & Session Banner -->
+    <section class="session-bar card" aria-labelledby="session-bar-heading">
+      <div class="session-bar-info">
+        <h2 id="session-bar-heading" class="sr-only">Current Shopping Session</h2>
+        <div class="session-pill-group">
+          <span class="status-dot" id="session-status-dot" aria-hidden="true"></span>
+          <span id="active-session-summary">No active session selected. Start one to add items to a cart.</span>
+        </div>
+        <p class="wallet-hint">
+          Demo wallets: <code>alice</code> (Rs. 100,000.00), <code>bob</code> (Rs. 500.00) &bull;
+          Declined test card: any 16 digits ending in <code>0000</code>
+        </p>
+      </div>
+
+      <form id="start-session-form" class="inline-form" novalidate>
+        <div class="field inline-field">
+          <label for="customer-name">Customer Name</label>
+          <input
+            type="text"
+            id="customer-name"
+            name="customerName"
+            required
+            minlength="2"
+            autocomplete="name"
+            placeholder="e.g. Alice"
+            data-error="customer-name-error"
+          >
+          <div id="customer-name-error" class="error-msg">
+            <span role="img" aria-label="Error">&#10060;</span> Enter a customer name (at least 2 characters).
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Start Cart Session</button>
+      </form>
+    </section>
+
+    <!-- Live Status Toast / Banner -->
+    <div id="feedback-banner" class="feedback-banner" role="status" aria-live="polite" hidden></div>
+
+    <!-- Primary Tabbed Workspace -->
+    <div class="tabs-shell">
+      <div class="tablist-scroller">
+        <div class="tablist" role="tablist" aria-label="E-Commerce System Modules">
+          <button type="button" role="tab" id="tab-shop" aria-selected="true" tabindex="0">
+            Shop &amp; Checkout
+          </button>
+          <button type="button" role="tab" id="tab-sessions" aria-selected="false" tabindex="-1">
+            Sessions &amp; Orders (<span id="sessions-count-badge">0</span>)
+          </button>
+          <button type="button" role="tab" id="tab-admin" aria-selected="false" tabindex="-1">
+            Admin &amp; Inventory
+          </button>
+          <button type="button" role="tab" id="tab-demo" aria-selected="false" tabindex="-1">
+            Automated Demo Log
+          </button>
+        </div>
+      </div>
+
+      <!-- PANEL 1: SHOP & CHECKOUT -->
+      <div role="tabpanel" id="panel-shop" aria-labelledby="tab-shop">
+        <div class="panel-inner shop-grid">
+          <!-- Catalog Column -->
+          <section class="card" aria-labelledby="catalog-heading">
+            <div class="card-header">
+              <div>
+                <h2 id="catalog-heading">Product Catalog</h2>
+                <p class="muted">GST rates: Electronics 18%, Clothing 12%, Grocery 5%, Books 0%</p>
+              </div>
+            </div>
+
+            <search>
+              <form id="catalog-search-form" class="search-row" role="search">
+                <div class="field">
+                  <label for="search-keyword">Search Products</label>
+                  <input
+                    type="search"
+                    id="search-keyword"
+                    name="keyword"
+                    autocorrect="off"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    placeholder="Search by name (e.g. Laptop, Rice)..."
+                  >
+                </div>
+                <div class="field">
+                  <label for="filter-category">Category</label>
+                  <select id="filter-category" name="category">
+                    <option value="ALL">All Categories</option>
+                    <option value="ELECTRONICS">ELECTRONICS (18%)</option>
+                    <option value="CLOTHING">CLOTHING (12%)</option>
+                    <option value="GROCERY">GROCERY (5%)</option>
+                    <option value="BOOKS">BOOKS (0%)</option>
+                  </select>
+                </div>
+              </form>
+            </search>
+
+            <div tabindex="0" role="region" aria-labelledby="catalog-table-caption" class="table-wrapper">
+              <table class="data-table catalog-table">
+                <caption id="catalog-table-caption" class="sr-only">Available products in the catalog</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Product</th>
+                    <th scope="col">ID</th>
+                    <th scope="col">Category</th>
+                    <th scope="col">Price</th>
+                    <th scope="col">Stock</th>
+                    <th scope="col">Add to Cart</th>
+                  </tr>
+                </thead>
+                <tbody id="catalog-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Cart & Checkout Column -->
+          <div class="cart-column">
+            <section class="card" aria-labelledby="cart-heading">
+              <div class="card-header">
+                <div>
+                  <h2 id="cart-heading">Shopping Cart</h2>
+                  <p class="muted" id="cart-meta">Start or select a session to begin shopping.</p>
+                </div>
+              </div>
+
+              <div id="cart-empty-state" class="empty-state">
+                Your cart is empty. Add products from the catalog to calculate subtotal and category tax.
+              </div>
+
+              <div id="cart-content" hidden>
+                <div tabindex="0" role="region" aria-labelledby="cart-table-caption" class="table-wrapper">
+                  <table class="data-table cart-table">
+                    <caption id="cart-table-caption" class="sr-only">Items currently in your shopping cart</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Item</th>
+                        <th scope="col">Qty</th>
+                        <th scope="col">Line Total</th>
+                        <th scope="col">Tax</th>
+                        <th scope="col">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody id="cart-tbody"></tbody>
+                  </table>
+                </div>
+
+                <dl class="totals-list">
+                  <div class="totals-row">
+                    <dt>Subtotal</dt>
+                    <dd id="cart-subtotal">Rs. 0.00</dd>
+                  </div>
+                  <div class="totals-row">
+                    <dt>Category Tax (GST)</dt>
+                    <dd id="cart-tax">Rs. 0.00</dd>
+                  </div>
+                  <div class="totals-row totals-grand">
+                    <dt>Grand Total</dt>
+                    <dd id="cart-total">Rs. 0.00</dd>
+                  </div>
+                </dl>
+              </div>
+            </section>
+
+            <section class="card" aria-labelledby="checkout-heading">
+              <h2 id="checkout-heading">Checkout &amp; Payment Gateway</h2>
+              <form id="checkout-form" novalidate>
+                <fieldset class="gateway-fieldset">
+                  <legend>Select Payment Method</legend>
+                  <div class="radio-group">
+                    <label class="radio-card" for="gw-credit-card">
+                      <input type="radio" id="gw-credit-card" name="gateway" value="Credit Card" checked>
+                      <span>
+                        <strong>Credit Card</strong>
+                        <small>16 digits &bull; Limit Rs. 2,00,000</small>
+                      </span>
+                    </label>
+                    <label class="radio-card" for="gw-upi">
+                      <input type="radio" id="gw-upi" name="gateway" value="UPI">
+                      <span>
+                        <strong>UPI</strong>
+                        <small>name@bank &bull; Limit Rs. 1,00,000</small>
+                      </span>
+                    </label>
+                    <label class="radio-card" for="gw-wallet">
+                      <input type="radio" id="gw-wallet" name="gateway" value="Wallet">
+                      <span>
+                        <strong>Wallet</strong>
+                        <small>alice (100k) / bob (500)</small>
+                      </span>
+                    </label>
+                  </div>
+                </fieldset>
+
+                <div id="gateway-fields-cc" class="field">
+                  <label for="card-number">16-Digit Card Number <span aria-hidden="true">*</span></label>
+                  <span id="card-number-hint" class="hint">Format: 16 digits (ending in 0000 simulates bank decline).</span>
+                  <input
+                    type="text"
+                    id="card-number"
+                    name="cardNumber"
+                    inputmode="numeric"
+                    autocomplete="cc-number"
+                    autocorrect="off"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    pattern="\d{16}"
+                    maxlength="16"
+                    value="4111111111111111"
+                    required
+                    aria-describedby="card-number-hint"
+                    data-error="card-number-error"
+                  >
+                  <div id="card-number-error" class="error-msg">
+                    <span role="img" aria-label="Error">&#10060;</span> Enter a valid 16-digit card number.
+                  </div>
+                </div>
+
+                <div id="gateway-fields-upi" class="field" hidden>
+                  <label for="upi-id">UPI ID <span aria-hidden="true">*</span></label>
+                  <span id="upi-id-hint" class="hint">Format: username@bank (e.g. alice@okaxis).</span>
+                  <input
+                    type="text"
+                    id="upi-id"
+                    name="upiId"
+                    autocorrect="off"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    pattern="[\w.\-]+@[\w]+"
+                    placeholder="alice@okaxis"
+                    aria-describedby="upi-id-hint"
+                    data-error="upi-id-error"
+                  >
+                  <div id="upi-id-error" class="error-msg">
+                    <span role="img" aria-label="Error">&#10060;</span> Enter a valid UPI ID in the format name@bank.
+                  </div>
+                </div>
+
+                <div id="gateway-fields-wallet" class="field" hidden>
+                  <label for="wallet-user">Wallet Username <span aria-hidden="true">*</span></label>
+                  <span id="wallet-user-hint" class="hint">Seeded accounts: alice or bob.</span>
+                  <input
+                    type="text"
+                    id="wallet-user"
+                    name="walletUser"
+                    autocorrect="off"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    placeholder="alice"
+                    aria-describedby="wallet-user-hint"
+                    data-error="wallet-user-error"
+                  >
+                  <div id="wallet-user-error" class="error-msg">
+                    <span role="img" aria-label="Error">&#10060;</span> Enter a wallet username (e.g. alice or bob).
+                  </div>
+                </div>
+
+                <button type="submit" id="btn-checkout" class="btn btn-primary btn-block">
+                  Pay <span id="checkout-btn-amount">Rs. 0.00</span> &amp; Checkout
+                </button>
+              </form>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL 2: SESSIONS & ORDERS -->
+      <div role="tabpanel" id="panel-sessions" aria-labelledby="tab-sessions" hidden="until-found">
+        <div class="panel-inner stack-layout">
+          <section class="card" aria-labelledby="sessions-heading">
+            <div class="card-header">
+              <div>
+                <h2 id="sessions-heading">Active Cart Sessions</h2>
+                <p class="muted">Sessions expire after 15 minutes of inactivity (<code>CartSessionManager</code>).</p>
+              </div>
+              <div class="header-actions">
+                <button type="button" id="btn-backdate-session" class="btn btn-outline">
+                  Simulate 30m Idle on Current
+                </button>
+                <button type="button" id="btn-cleanup-sessions" class="btn btn-primary">
+                  Cleanup Expired Sessions
+                </button>
+              </div>
+            </div>
+
+            <div tabindex="0" role="region" aria-labelledby="sessions-table-caption" class="table-wrapper">
+              <table class="data-table sessions-table">
+                <caption id="sessions-table-caption" class="sr-only">Active shopping cart sessions</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Session ID</th>
+                    <th scope="col">Customer</th>
+                    <th scope="col">Items</th>
+                    <th scope="col">Subtotal</th>
+                    <th scope="col">Last Active</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="sessions-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card" aria-labelledby="orders-heading">
+            <div class="card-header">
+              <div>
+                <h2 id="orders-heading">Completed Orders &amp; Receipts</h2>
+                <p class="muted">Persisted from <code>CheckoutService.getOrders()</code>.</p>
+              </div>
+            </div>
+            <div id="orders-empty" class="empty-state">No orders checked out yet.</div>
+            <div id="orders-table-wrap" hidden tabindex="0" role="region" aria-labelledby="orders-table-caption" class="table-wrapper">
+              <table class="data-table orders-table">
+                <caption id="orders-table-caption" class="sr-only">Completed orders</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Order ID</th>
+                    <th scope="col">Customer</th>
+                    <th scope="col">Payment Method</th>
+                    <th scope="col">Transaction ID</th>
+                    <th scope="col">Total</th>
+                    <th scope="col">Receipt</th>
+                  </tr>
+                </thead>
+                <tbody id="orders-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- PANEL 3: ADMIN & INVENTORY -->
+      <div role="tabpanel" id="panel-admin" aria-labelledby="tab-admin" hidden="until-found">
+        <div class="panel-inner admin-grid">
+          <section class="card" aria-labelledby="restock-heading">
+            <h2 id="restock-heading">Restock Existing Product</h2>
+            <form id="restock-form" novalidate>
+              <div class="field">
+                <label for="restock-product-id">Product <span aria-hidden="true">*</span></label>
+                <select id="restock-product-id" name="productId" required></select>
+              </div>
+              <div class="field">
+                <label for="restock-qty">Quantity to Add <span aria-hidden="true">*</span></label>
+                <span id="restock-qty-hint" class="hint">Enter a positive whole number.</span>
+                <input
+                  type="text"
+                  id="restock-qty"
+                  name="qty"
+                  inputmode="numeric"
+                  pattern="[1-9]\d*"
+                  required
+                  value="5"
+                  aria-describedby="restock-qty-hint"
+                  data-error="restock-qty-error"
+                >
+                <div id="restock-qty-error" class="error-msg">
+                  <span role="img" aria-label="Error">&#10060;</span> Enter a positive quantity (1 or more).
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary">Restock Product</button>
+            </form>
+          </section>
+
+          <section class="card" aria-labelledby="add-product-heading">
+            <h2 id="add-product-heading">Add New Product</h2>
+            <form id="add-product-form" novalidate>
+              <div class="field">
+                <label for="new-prod-id">Product ID <span aria-hidden="true">*</span></label>
+                <span id="new-prod-id-hint" class="hint">Unique code (e.g. P501).</span>
+                <input
+                  type="text"
+                  id="new-prod-id"
+                  name="id"
+                  required
+                  autocorrect="off"
+                  autocapitalize="characters"
+                  spellcheck="false"
+                  pattern="[A-Za-z0-9_\-]{2,12}"
+                  placeholder="P501"
+                  aria-describedby="new-prod-id-hint"
+                  data-error="new-prod-id-error"
+                >
+                <div id="new-prod-id-error" class="error-msg">
+                  <span role="img" aria-label="Error">&#10060;</span> Enter 2–12 letters, numbers, hyphens, or underscores.
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="new-prod-name">Product Name <span aria-hidden="true">*</span></label>
+                <input
+                  type="text"
+                  id="new-prod-name"
+                  name="name"
+                  required
+                  minlength="2"
+                  placeholder="Mechanical Keyboard"
+                  data-error="new-prod-name-error"
+                >
+                <div id="new-prod-name-error" class="error-msg">
+                  <span role="img" aria-label="Error">&#10060;</span> Enter a product name (at least 2 characters).
+                </div>
+              </div>
+
+              <div class="two-col">
+                <div class="field">
+                  <label for="new-prod-price">Price (Rs.) <span aria-hidden="true">*</span></label>
+                  <input
+                    type="text"
+                    id="new-prod-price"
+                    name="price"
+                    inputmode="decimal"
+                    pattern="\d+(\.\d{1,2})?"
+                    required
+                    placeholder="2999.00"
+                    data-error="new-prod-price-error"
+                  >
+                  <div id="new-prod-price-error" class="error-msg">
+                    <span role="img" aria-label="Error">&#10060;</span> Enter a valid price (e.g. 2999.00).
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="new-prod-stock">Initial Stock <span aria-hidden="true">*</span></label>
+                  <input
+                    type="text"
+                    id="new-prod-stock"
+                    name="stock"
+                    inputmode="numeric"
+                    pattern="\d+"
+                    required
+                    placeholder="10"
+                    data-error="new-prod-stock-error"
+                  >
+                  <div id="new-prod-stock-error" class="error-msg">
+                    <span role="img" aria-label="Error">&#10060;</span> Enter a whole number (0 or more).
+                  </div>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="new-prod-category">Category <span aria-hidden="true">*</span></label>
+                <select id="new-prod-category" name="category" required>
+                  <option value="ELECTRONICS">ELECTRONICS (18% tax)</option>
+                  <option value="CLOTHING">CLOTHING (12% tax)</option>
+                  <option value="GROCERY">GROCERY (5% tax)</option>
+                  <option value="BOOKS">BOOKS (0% tax)</option>
+                </select>
+              </div>
+
+              <button type="submit" class="btn btn-primary">Add Product to Catalog</button>
+            </form>
+          </section>
+
+          <section class="card admin-wallets-card" aria-labelledby="wallets-heading">
+            <h2 id="wallets-heading">Simulated Wallet Balances</h2>
+            <p class="muted">Updated live whenever a Wallet payment succeeds.</p>
+            <ul id="wallet-balances-list" class="wallet-list"></ul>
+          </section>
+        </div>
+      </div>
+
+      <!-- PANEL 4: AUTOMATED DEMO LOG -->
+      <div role="tabpanel" id="panel-demo" aria-labelledby="tab-demo" hidden="until-found">
+        <div class="panel-inner">
+          <section class="card" aria-labelledby="demo-log-heading">
+            <div class="card-header">
+              <div>
+                <h2 id="demo-log-heading">Automated Demo Console Output</h2>
+                <p class="muted">Mirrors <code>java ECommerceSystem.java demo</code> step-by-step.</p>
+              </div>
+              <button type="button" id="btn-run-demo-tab" class="btn btn-primary">Run Demo Again</button>
+            </div>
+            <pre id="demo-output" class="console-output">Click "Run Lecturer Demo" above to execute all 6 scenarios (Catalog, Cart Session, OutOfStockException, Declined Card, Wallet Checkout Receipt, and Session Expiry Cleanup).</pre>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Native Modal Dialog for Order Receipt -->
+  <dialog id="receipt-dialog" closedby="any" aria-labelledby="receipt-dialog-title">
+    <div class="dialog-header">
+      <h1 id="receipt-dialog-title">Order Receipt</h1>
+      <form method="dialog">
+        <button type="submit" value="close" class="btn btn-ghost btn-icon" aria-label="Close receipt">&#10005;</button>
+      </form>
+    </div>
+    <pre id="receipt-body" class="receipt-pre"></pre>
+    <form method="dialog" class="dialog-footer">
+      <button type="submit" value="done" class="btn btn-primary" autofocus>Done</button>
+    </form>
+  </dialog>
+
+  <footer class="site-footer container">
+    <p>
+      Source implementation:
+      <a href="https://github.com/simha6101-crypto/EcommerceShoppingCartSystem" target="_blank" rel="noopener noreferrer">
+        github.com/simha6101-crypto/EcommerceShoppingCartSystem
+      </a>
+    </p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
