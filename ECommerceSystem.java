@@ -1,5 +1,14 @@
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.PrintStream;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -12,9 +21,11 @@ import java.util.*;
  * 3. Tax calculation                 (TaxCalculator, CategoryTaxCalculator)
  * 4. Payment gateway simulation      (PaymentGateway + 3 implementations)
  * 5. Checkout orchestration          (CheckoutService, Order)
+ * 6. Interactive web dashboard       (Embedded HttpServer + REST API)
  *
  * Run:  java ECommerceSystem.java          (menu mode)
  *       java ECommerceSystem.java demo     (automatic demo)
+ *       java ECommerceSystem.java web      (interactive web dashboard on port 8080)
  */
 public class ECommerceSystem {
 
@@ -262,6 +273,7 @@ public class ECommerceSystem {
             balances.put("alice", money(100000)); balances.put("bob", money(500));
         }
         public String name() { return "Wallet"; }
+        Map<String, BigDecimal> getBalances() { return Collections.unmodifiableMap(balances); }
         public PaymentResult pay(BigDecimal amount, Map<String, String> d) {
             String user = d.getOrDefault("walletUser", "").toLowerCase();
             BigDecimal bal = balances.get(user);
@@ -276,19 +288,35 @@ public class ECommerceSystem {
 
     // ======================= ORDER =======================
     static class Order {
-        final String orderId, customer, paymentMethod, transactionId;
+        static class OrderLine {
+            final String productId, productName;
+            final int quantity;
+            final BigDecimal unitPrice, lineTotal;
+            OrderLine(CartItem ci) {
+                this.productId = ci.getProduct().getId();
+                this.productName = ci.getProduct().getName();
+                this.quantity = ci.getQuantity();
+                this.unitPrice = ci.getProduct().getPrice();
+                this.lineTotal = ci.lineTotal();
+            }
+        }
+        final String orderId, customer, paymentMethod, transactionId, gatewayMessage;
         final BigDecimal subtotal, tax, total;
         final List<String> lines = new ArrayList<>();
+        final List<OrderLine> orderLines = new ArrayList<>();
         final LocalDateTime time = LocalDateTime.now();
 
-        Order(String orderId, ShoppingCart cart, BigDecimal tax, String method, String txn) {
+        Order(String orderId, ShoppingCart cart, BigDecimal tax, String method, String txn, String gatewayMessage) {
             this.orderId = orderId; this.customer = cart.getCustomerName();
             this.subtotal = cart.subtotal(); this.tax = tax;
             this.total = subtotal.add(tax);
             this.paymentMethod = method; this.transactionId = txn;
-            for (CartItem ci : cart.getItems())
+            this.gatewayMessage = gatewayMessage;
+            for (CartItem ci : cart.getItems()) {
+                orderLines.add(new OrderLine(ci));
                 lines.add(String.format("  %-22s x%-3d %12s",
                         ci.getProduct().getName(), ci.getQuantity(), fmt(ci.lineTotal())));
+            }
         }
         void printReceipt() {
             System.out.println("\n========== RECEIPT " + orderId + " ==========");
@@ -336,7 +364,7 @@ public class ECommerceSystem {
 
             // Payment OK -> commit: reduce stock, close cart, create order
             for (CartItem ci : cart.getItems()) ci.getProduct().reduceStock(ci.getQuantity());
-            Order order = new Order("ORD" + (++orderCounter), cart, tax, gw.name(), result.transactionId);
+            Order order = new Order("ORD" + (++orderCounter), cart, tax, gw.name(), result.transactionId, result.message);
             cart.markCheckedOut();
             orders.add(order);
             System.out.println("[Gateway] " + result.message);
@@ -344,12 +372,24 @@ public class ECommerceSystem {
         }
     }
 
-    // ======================= MAIN: DEMO + MENU =======================
+    // ======================= MAIN: DEMO + MENU + WEB =======================
+    static final Duration SESSION_TIMEOUT = Duration.ofMinutes(15);
     static ProductCatalog catalog = new ProductCatalog();
-    static CartSessionManager sessions = new CartSessionManager(Duration.ofMinutes(15));
+    static CartSessionManager sessions = new CartSessionManager(SESSION_TIMEOUT);
     static CategoryTaxCalculator taxCalc = new CategoryTaxCalculator();
+    static WalletGateway walletGateway = new WalletGateway();
     static CheckoutService checkout = new CheckoutService(taxCalc,
-            new CreditCardGateway(), new UpiGateway(), new WalletGateway());
+            new CreditCardGateway(), new UpiGateway(), walletGateway);
+
+    static void resetSystem() throws ShopException {
+        catalog = new ProductCatalog();
+        sessions = new CartSessionManager(SESSION_TIMEOUT);
+        taxCalc = new CategoryTaxCalculator();
+        walletGateway = new WalletGateway();
+        checkout = new CheckoutService(taxCalc,
+                new CreditCardGateway(), new UpiGateway(), walletGateway);
+        seedCatalog();
+    }
 
     static void seedCatalog() throws ShopException {
         catalog.addProduct(new Product("P101", "Laptop", money(55000), 5, Category.ELECTRONICS));
@@ -363,7 +403,18 @@ public class ECommerceSystem {
     public static void main(String[] args) throws Exception {
         seedCatalog();
         if (args.length > 0 && args[0].equalsIgnoreCase("demo")) runDemo();
-        else runMenu();
+        else if (args.length > 0 && args[0].equalsIgnoreCase("web")) {
+            int port = args.length > 1 ? Integer.parseInt(args[1]) : resolvePort();
+            runWebServer(port);
+        } else runMenu();
+    }
+
+    static int resolvePort() {
+        String envPort = System.getenv("PORT");
+        if (envPort != null && !envPort.isBlank()) {
+            try { return Integer.parseInt(envPort.trim()); } catch (NumberFormatException ignored) {}
+        }
+        return 8080;
     }
 
     // ---------- Automatic demo (great for showing your lecturer) ----------
@@ -520,5 +571,518 @@ public class ECommerceSystem {
         System.out.println("  Subtotal: " + fmt(cart.subtotal()));
         System.out.println("  Tax     : " + fmt(tax));
         System.out.println("  TOTAL   : " + fmt(cart.subtotal().add(tax)));
+    }
+
+    // ======================= WEB DASHBOARD SERVER =======================
+    private static final Object WEB_LOCK = new Object();
+
+    static void runWebServer(int port) throws IOException {
+        HttpServer server = HttpServer.create(new InetSocketAddress(port), 0);
+        server.createContext("/", ECommerceSystem::handleStatic);
+        server.createContext("/api/state", ex -> handleApi(ex, "GET", body -> stateJson()));
+        server.createContext("/api/sessions/cleanup", ex -> handleApi(ex, "POST", body -> {
+            int removed = sessions.cleanupExpired();
+            return "{\"ok\":true,\"removed\":" + removed + ",\"state\":" + stateJson() + "}";
+        }));
+        server.createContext("/api/sessions/expire", ex -> handleApi(ex, "POST", body -> {
+            String sid = reqStr(body, "sessionId");
+            ShoppingCart target = null;
+            for (ShoppingCart c : sessions.activeSessions()) {
+                if (c.getSessionId().equals(sid)) { target = c; break; }
+            }
+            if (target == null) throw new ShopException("Unknown session: " + sid);
+            target.backdate(Duration.ofMinutes(30));
+            return "{\"ok\":true,\"state\":" + stateJson() + "}";
+        }));
+        server.createContext("/api/sessions/close", ex -> handleApi(ex, "POST", body -> {
+            String sid = reqStr(body, "sessionId");
+            sessions.closeSession(sid);
+            return "{\"ok\":true,\"state\":" + stateJson() + "}";
+        }));
+        server.createContext("/api/sessions", ex -> handleApi(ex, "POST", body -> {
+            String name = reqStr(body, "customerName");
+            ShoppingCart cart = sessions.createSession(name);
+            return "{\"ok\":true,\"sessionId\":" + jstr(cart.getSessionId()) + ",\"state\":" + stateJson() + "}";
+        }));
+        server.createContext("/api/cart/add", ex -> handleApi(ex, "POST", body -> {
+            ShoppingCart cart = sessions.getSession(reqStr(body, "sessionId"));
+            Product p = catalog.getProduct(reqStr(body, "productId"));
+            cart.addItem(p, reqInt(body, "quantity"));
+            return "{\"ok\":true,\"state\":" + stateJson() + "}";
+        }));
+        server.createContext("/api/cart/update", ex -> handleApi(ex, "POST", body -> {
+            ShoppingCart cart = sessions.getSession(reqStr(body, "sessionId"));
+            cart.updateQuantity(reqStr(body, "productId"), reqInt(body, "quantity"));
+            return "{\"ok\":true,\"state\":" + stateJson() + "}";
+        }));
+        server.createContext("/api/cart/remove", ex -> handleApi(ex, "POST", body -> {
+            ShoppingCart cart = sessions.getSession(reqStr(body, "sessionId"));
+            cart.removeItem(reqStr(body, "productId"));
+            return "{\"ok\":true,\"state\":" + stateJson() + "}";
+        }));
+        server.createContext("/api/checkout", ex -> handleApi(ex, "POST", body -> {
+            String sid = reqStr(body, "sessionId");
+            ShoppingCart cart = sessions.getSession(sid);
+            String gw = reqStr(body, "gateway");
+            Map<String, String> details = asStringMap(body.get("details"));
+            Order order = checkout.checkout(cart, gw, details);
+            sessions.closeSession(sid);
+            return "{\"ok\":true,\"order\":" + orderJson(order) + ",\"state\":" + stateJson() + "}";
+        }));
+        server.createContext("/api/products/restock", ex -> handleApi(ex, "POST", body -> {
+            String id = reqStr(body, "id");
+            int qty = reqInt(body, "quantity");
+            if (qty <= 0) throw new IllegalArgumentException("Restock quantity must be positive");
+            catalog.restock(id, qty);
+            return "{\"ok\":true,\"state\":" + stateJson() + "}";
+        }));
+        server.createContext("/api/products", ex -> handleApi(ex, "POST", body -> {
+            String id = reqStr(body, "id").toUpperCase();
+            String name = reqStr(body, "name");
+            double price = reqDouble(body, "price");
+            int stock = reqInt(body, "stock");
+            if (price < 0) throw new IllegalArgumentException("Price cannot be negative");
+            if (stock < 0) throw new IllegalArgumentException("Stock cannot be negative");
+            Category cat = Category.valueOf(reqStr(body, "category").toUpperCase());
+            catalog.addProduct(new Product(id, name, money(price), stock, cat));
+            return "{\"ok\":true,\"state\":" + stateJson() + "}";
+        }));
+        server.createContext("/api/demo", ex -> handleApi(ex, "POST", body -> {
+            resetSystem();
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            PrintStream oldOut = System.out;
+            try (PrintStream ps = new PrintStream(baos, true, StandardCharsets.UTF_8)) {
+                System.setOut(ps);
+                runDemo();
+            } finally {
+                System.setOut(oldOut);
+            }
+            String log = baos.toString(StandardCharsets.UTF_8);
+            return "{\"ok\":true,\"log\":" + jstr(log) + ",\"state\":" + stateJson() + "}";
+        }));
+        server.createContext("/api/reset", ex -> handleApi(ex, "POST", body -> {
+            resetSystem();
+            return "{\"ok\":true,\"state\":" + stateJson() + "}";
+        }));
+
+        server.setExecutor(null);
+        server.start();
+        System.out.println("E-Commerce Dashboard running at http://localhost:" + port);
+    }
+
+    @FunctionalInterface
+    interface ApiHandler {
+        String handle(Map<String, Object> body) throws Exception;
+    }
+
+    static void handleStatic(HttpExchange ex) throws IOException {
+        try {
+            if (!"GET".equalsIgnoreCase(ex.getRequestMethod())) {
+                sendText(ex, 405, "text/plain; charset=utf-8", "Method Not Allowed");
+                return;
+            }
+            String path = ex.getRequestURI().getPath();
+            if ("/".equals(path) || "/index.html".equals(path)) {
+                Path html = resolveDashboardPath();
+                if (html == null || !Files.exists(html)) {
+                    sendText(ex, 404, "text/plain; charset=utf-8", "web/index.html not found");
+                    return;
+                }
+                byte[] bytes = Files.readAllBytes(html);
+                ex.getResponseHeaders().set("Content-Type", "text/html; charset=utf-8");
+                ex.sendResponseHeaders(200, bytes.length);
+                ex.getResponseBody().write(bytes);
+                return;
+            }
+            sendText(ex, 404, "text/plain; charset=utf-8", "Not Found");
+        } finally {
+            ex.close();
+        }
+    }
+
+    static Path resolveDashboardPath() {
+        Path direct = Path.of("web", "index.html");
+        if (Files.exists(direct)) return direct;
+        try {
+            Path base = Path.of(ECommerceSystem.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+            Path parent = Files.isDirectory(base) ? base : base.getParent();
+            if (parent != null) {
+                Path candidate = parent.resolve("web").resolve("index.html");
+                if (Files.exists(candidate)) return candidate;
+            }
+        } catch (Exception ignored) {}
+        return null;
+    }
+
+    static void handleApi(HttpExchange ex, String expectedMethod, ApiHandler handler) throws IOException {
+        try {
+            if ("OPTIONS".equalsIgnoreCase(ex.getRequestMethod())) {
+                ex.sendResponseHeaders(204, -1);
+                return;
+            }
+            if (!expectedMethod.equalsIgnoreCase(ex.getRequestMethod())) {
+                sendText(ex, 405, "application/json; charset=utf-8", "{\"ok\":false,\"error\":\"Method not allowed\"}");
+                return;
+            }
+            String raw = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            Map<String, Object> body = raw.isBlank() ? Collections.emptyMap() : parseJsonObject(raw);
+            String json;
+            synchronized (WEB_LOCK) {
+                json = handler.handle(body);
+            }
+            sendText(ex, 200, "application/json; charset=utf-8", json);
+        } catch (SessionExpiredException e) {
+            sendText(ex, 400, "application/json; charset=utf-8",
+                    "{\"ok\":false,\"expired\":true,\"error\":" + jstr(e.getMessage()) + "}");
+        } catch (ShopException | IllegalArgumentException e) {
+            sendText(ex, 400, "application/json; charset=utf-8",
+                    "{\"ok\":false,\"error\":" + jstr(e.getMessage()) + "}");
+        } catch (Exception e) {
+            sendText(ex, 500, "application/json; charset=utf-8",
+                    "{\"ok\":false,\"error\":" + jstr("Server error: " + e.getMessage()) + "}");
+        } finally {
+            ex.close();
+        }
+    }
+
+    static void sendText(HttpExchange ex, int status, String contentType, String body) throws IOException {
+        byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+        ex.getResponseHeaders().set("Content-Type", contentType);
+        ex.getResponseHeaders().set("Cache-Control", "no-store");
+        ex.sendResponseHeaders(status, bytes.length);
+        ex.getResponseBody().write(bytes);
+    }
+
+    // ---------- JSON Serialization ----------
+    static String stateJson() {
+        StringBuilder sb = new StringBuilder(2048);
+        sb.append("{");
+
+        sb.append("\"categories\":[");
+        Category[] cats = Category.values();
+        for (int i = 0; i < cats.length; i++) {
+            if (i > 0) sb.append(",");
+            Category c = cats[i];
+            sb.append("{\"name\":").append(jstr(c.name()))
+              .append(",\"taxRate\":").append(taxCalc.rateFor(c).toPlainString()).append("}");
+        }
+        sb.append("],");
+
+        int totalStock = 0;
+        sb.append("\"products\":[");
+        boolean first = true;
+        for (Product p : catalog.listAll()) {
+            if (!first) sb.append(",");
+            first = false;
+            totalStock += p.getStock();
+            sb.append("{\"id\":").append(jstr(p.getId()))
+              .append(",\"name\":").append(jstr(p.getName()))
+              .append(",\"price\":").append(p.getPrice().toPlainString())
+              .append(",\"stock\":").append(p.getStock())
+              .append(",\"category\":").append(jstr(p.getCategory().name()))
+              .append(",\"taxRate\":").append(taxCalc.rateFor(p.getCategory()).toPlainString())
+              .append("}");
+        }
+        sb.append("],");
+
+        sb.append("\"sessions\":[");
+        first = true;
+        int activeCount = 0;
+        for (ShoppingCart c : sessions.activeSessions()) {
+            if (!first) sb.append(",");
+            first = false;
+            boolean expired = sessions.isExpired(c);
+            if (!expired) activeCount++;
+            BigDecimal tax = taxCalc.calculateTax(c.getItems());
+            BigDecimal total = c.subtotal().add(tax);
+            long inactiveSec = Math.max(0, Duration.between(c.getLastActive(), LocalDateTime.now()).getSeconds());
+            sb.append("{\"sessionId\":").append(jstr(c.getSessionId()))
+              .append(",\"customerName\":").append(jstr(c.getCustomerName()))
+              .append(",\"createdAt\":").append(jstr(c.getCreatedAt().withNano(0).toString()))
+              .append(",\"lastActive\":").append(jstr(c.getLastActive().withNano(0).toString()))
+              .append(",\"inactiveSeconds\":").append(inactiveSec)
+              .append(",\"expired\":").append(expired)
+              .append(",\"checkedOut\":").append(c.isCheckedOut())
+              .append(",\"subtotal\":").append(c.subtotal().toPlainString())
+              .append(",\"tax\":").append(tax.toPlainString())
+              .append(",\"total\":").append(total.toPlainString())
+              .append(",\"items\":[");
+            boolean firstItem = true;
+            for (CartItem ci : c.getItems()) {
+                if (!firstItem) sb.append(",");
+                firstItem = false;
+                Product p = ci.getProduct();
+                sb.append("{\"productId\":").append(jstr(p.getId()))
+                  .append(",\"name\":").append(jstr(p.getName()))
+                  .append(",\"category\":").append(jstr(p.getCategory().name()))
+                  .append(",\"unitPrice\":").append(p.getPrice().toPlainString())
+                  .append(",\"quantity\":").append(ci.getQuantity())
+                  .append(",\"stock\":").append(p.getStock())
+                  .append(",\"taxRate\":").append(taxCalc.rateFor(p.getCategory()).toPlainString())
+                  .append(",\"lineTotal\":").append(ci.lineTotal().toPlainString())
+                  .append("}");
+            }
+            sb.append("]}");
+        }
+        sb.append("],");
+
+        BigDecimal revenue = BigDecimal.ZERO;
+        sb.append("\"orders\":[");
+        List<Order> orders = checkout.getOrders();
+        for (int i = orders.size() - 1; i >= 0; i--) {
+            if (i < orders.size() - 1) sb.append(",");
+            Order o = orders.get(i);
+            revenue = revenue.add(o.total);
+            sb.append(orderJson(o));
+        }
+        sb.append("],");
+
+        sb.append("\"gateways\":[");
+        first = true;
+        for (String gw : checkout.availableGateways()) {
+            if (!first) sb.append(",");
+            first = false;
+            sb.append(jstr(gw));
+        }
+        sb.append("],");
+
+        sb.append("\"walletBalances\":{");
+        first = true;
+        for (Map.Entry<String, BigDecimal> e : walletGateway.getBalances().entrySet()) {
+            if (!first) sb.append(",");
+            first = false;
+            sb.append(jstr(e.getKey())).append(":").append(e.getValue().toPlainString());
+        }
+        sb.append("},");
+
+        sb.append("\"timeoutMinutes\":").append(SESSION_TIMEOUT.toMinutes()).append(",");
+        sb.append("\"stats\":{")
+          .append("\"productCount\":").append(catalog.listAll().size())
+          .append(",\"totalStock\":").append(totalStock)
+          .append(",\"activeSessionCount\":").append(activeCount)
+          .append(",\"totalSessionCount\":").append(sessions.activeSessions().size())
+          .append(",\"orderCount\":").append(orders.size())
+          .append(",\"revenue\":").append(revenue.setScale(2, RoundingMode.HALF_UP).toPlainString())
+          .append("}");
+
+        sb.append("}");
+        return sb.toString();
+    }
+
+    static String orderJson(Order o) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("{\"orderId\":").append(jstr(o.orderId))
+          .append(",\"customer\":").append(jstr(o.customer))
+          .append(",\"paymentMethod\":").append(jstr(o.paymentMethod))
+          .append(",\"transactionId\":").append(jstr(o.transactionId))
+          .append(",\"gatewayMessage\":").append(jstr(o.gatewayMessage == null ? "" : o.gatewayMessage))
+          .append(",\"subtotal\":").append(o.subtotal.toPlainString())
+          .append(",\"tax\":").append(o.tax.toPlainString())
+          .append(",\"total\":").append(o.total.toPlainString())
+          .append(",\"time\":").append(jstr(o.time.withNano(0).toString()))
+          .append(",\"lines\":[");
+        for (int i = 0; i < o.orderLines.size(); i++) {
+            if (i > 0) sb.append(",");
+            Order.OrderLine ol = o.orderLines.get(i);
+            sb.append("{\"productId\":").append(jstr(ol.productId))
+              .append(",\"productName\":").append(jstr(ol.productName))
+              .append(",\"quantity\":").append(ol.quantity)
+              .append(",\"unitPrice\":").append(ol.unitPrice.toPlainString())
+              .append(",\"lineTotal\":").append(ol.lineTotal.toPlainString())
+              .append("}");
+        }
+        sb.append("]}");
+        return sb.toString();
+    }
+
+    static String jstr(String s) {
+        if (s == null) return "null";
+        StringBuilder sb = new StringBuilder(s.length() + 2);
+        sb.append('"');
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            switch (ch) {
+                case '"': sb.append("\\\""); break;
+                case '\\': sb.append("\\\\"); break;
+                case '\b': sb.append("\\b"); break;
+                case '\f': sb.append("\\f"); break;
+                case '\n': sb.append("\\n"); break;
+                case '\r': sb.append("\\r"); break;
+                case '\t': sb.append("\\t"); break;
+                default:
+                    if (ch < 0x20) sb.append(String.format("\\u%04x", (int) ch));
+                    else sb.append(ch);
+            }
+        }
+        sb.append('"');
+        return sb.toString();
+    }
+
+    // ---------- Minimal JSON Parser ----------
+    static String reqStr(Map<String, Object> m, String key) {
+        Object v = m.get(key);
+        if (v == null) throw new IllegalArgumentException("Missing field: " + key);
+        String s = String.valueOf(v).trim();
+        if (s.isEmpty()) throw new IllegalArgumentException("Field cannot be empty: " + key);
+        return s;
+    }
+
+    static int reqInt(Map<String, Object> m, String key) {
+        Object v = m.get(key);
+        if (v == null) throw new IllegalArgumentException("Missing field: " + key);
+        if (v instanceof Number) return ((Number) v).intValue();
+        return Integer.parseInt(String.valueOf(v).trim());
+    }
+
+    static double reqDouble(Map<String, Object> m, String key) {
+        Object v = m.get(key);
+        if (v == null) throw new IllegalArgumentException("Missing field: " + key);
+        if (v instanceof Number) return ((Number) v).doubleValue();
+        return Double.parseDouble(String.valueOf(v).trim());
+    }
+
+    @SuppressWarnings("unchecked")
+    static Map<String, String> asStringMap(Object o) {
+        Map<String, String> out = new HashMap<>();
+        if (o instanceof Map<?, ?>) {
+            for (Map.Entry<?, ?> e : ((Map<?, ?>) o).entrySet()) {
+                if (e.getKey() != null && e.getValue() != null)
+                    out.put(String.valueOf(e.getKey()), String.valueOf(e.getValue()).trim());
+            }
+        }
+        return out;
+    }
+
+    static Map<String, Object> parseJsonObject(String json) {
+        JsonParser p = new JsonParser(json);
+        Object v = p.parseValue();
+        if (!(v instanceof Map)) throw new IllegalArgumentException("Expected JSON object");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> map = (Map<String, Object>) v;
+        return map;
+    }
+
+    static final class JsonParser {
+        private final String s;
+        private int pos = 0;
+
+        JsonParser(String s) { this.s = s; }
+
+        void skipWs() {
+            while (pos < s.length() && Character.isWhitespace(s.charAt(pos))) pos++;
+        }
+
+        Object parseValue() {
+            skipWs();
+            if (pos >= s.length()) throw new IllegalArgumentException("Unexpected end of JSON");
+            char c = s.charAt(pos);
+            if (c == '{') return parseObject();
+            if (c == '[') return parseArray();
+            if (c == '"') return parseString();
+            if (c == 't' || c == 'f') return parseBoolean();
+            if (c == 'n') return parseNull();
+            if (c == '-' || Character.isDigit(c)) return parseNumber();
+            throw new IllegalArgumentException("Unexpected character in JSON at " + pos);
+        }
+
+        Map<String, Object> parseObject() {
+            pos++; // '{'
+            Map<String, Object> map = new LinkedHashMap<>();
+            skipWs();
+            if (pos < s.length() && s.charAt(pos) == '}') { pos++; return map; }
+            while (pos < s.length()) {
+                skipWs();
+                String key = parseString();
+                skipWs();
+                if (pos >= s.length() || s.charAt(pos) != ':') throw new IllegalArgumentException("Expected ':'");
+                pos++;
+                Object val = parseValue();
+                map.put(key, val);
+                skipWs();
+                if (pos < s.length() && s.charAt(pos) == ',') { pos++; continue; }
+                if (pos < s.length() && s.charAt(pos) == '}') { pos++; return map; }
+                throw new IllegalArgumentException("Expected ',' or '}' in JSON object");
+            }
+            throw new IllegalArgumentException("Unterminated JSON object");
+        }
+
+        List<Object> parseArray() {
+            pos++; // '['
+            List<Object> list = new ArrayList<>();
+            skipWs();
+            if (pos < s.length() && s.charAt(pos) == ']') { pos++; return list; }
+            while (pos < s.length()) {
+                list.add(parseValue());
+                skipWs();
+                if (pos < s.length() && s.charAt(pos) == ',') { pos++; continue; }
+                if (pos < s.length() && s.charAt(pos) == ']') { pos++; return list; }
+                throw new IllegalArgumentException("Expected ',' or ']' in JSON array");
+            }
+            throw new IllegalArgumentException("Unterminated JSON array");
+        }
+
+        String parseString() {
+            if (pos >= s.length() || s.charAt(pos) != '"') throw new IllegalArgumentException("Expected string");
+            pos++;
+            StringBuilder sb = new StringBuilder();
+            while (pos < s.length()) {
+                char c = s.charAt(pos++);
+                if (c == '"') return sb.toString();
+                if (c == '\\') {
+                    if (pos >= s.length()) throw new IllegalArgumentException("Bad escape");
+                    char esc = s.charAt(pos++);
+                    switch (esc) {
+                        case '"': sb.append('"'); break;
+                        case '\\': sb.append('\\'); break;
+                        case '/': sb.append('/'); break;
+                        case 'b': sb.append('\b'); break;
+                        case 'f': sb.append('\f'); break;
+                        case 'n': sb.append('\n'); break;
+                        case 'r': sb.append('\r'); break;
+                        case 't': sb.append('\t'); break;
+                        case 'u':
+                            String hex = s.substring(pos, pos + 4);
+                            sb.append((char) Integer.parseInt(hex, 16));
+                            pos += 4;
+                            break;
+                        default: throw new IllegalArgumentException("Unknown escape: \\" + esc);
+                    }
+                } else {
+                    sb.append(c);
+                }
+            }
+            throw new IllegalArgumentException("Unterminated string");
+        }
+
+        Boolean parseBoolean() {
+            if (s.startsWith("true", pos)) { pos += 4; return Boolean.TRUE; }
+            if (s.startsWith("false", pos)) { pos += 5; return Boolean.FALSE; }
+            throw new IllegalArgumentException("Invalid boolean");
+        }
+
+        Object parseNull() {
+            if (s.startsWith("null", pos)) { pos += 4; return null; }
+            throw new IllegalArgumentException("Invalid null");
+        }
+
+        Number parseNumber() {
+            int start = pos;
+            if (s.charAt(pos) == '-') pos++;
+            while (pos < s.length() && Character.isDigit(s.charAt(pos))) pos++;
+            boolean isDecimal = false;
+            if (pos < s.length() && s.charAt(pos) == '.') {
+                isDecimal = true;
+                pos++;
+                while (pos < s.length() && Character.isDigit(s.charAt(pos))) pos++;
+            }
+            if (pos < s.length() && (s.charAt(pos) == 'e' || s.charAt(pos) == 'E')) {
+                isDecimal = true;
+                pos++;
+                if (pos < s.length() && (s.charAt(pos) == '+' || s.charAt(pos) == '-')) pos++;
+                while (pos < s.length() && Character.isDigit(s.charAt(pos))) pos++;
+            }
+            String num = s.substring(start, pos);
+            return isDecimal ? Double.parseDouble(num) : Long.parseLong(num);
+        }
     }
 }

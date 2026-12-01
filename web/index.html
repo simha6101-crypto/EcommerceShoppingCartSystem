@@ -1,0 +1,1971 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      var savedScheme = localStorage.getItem("color-scheme");
+      if (savedScheme === "light" || savedScheme === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = savedScheme;
+      }
+    } catch (e) {}
+  </script>
+  <title>E-Commerce Shopping Cart Dashboard</title>
+  <style>
+    :root {
+      --bg-light: #f4f6fb;
+      --bg-dark: #0e131d;
+      --surface-light: #ffffff;
+      --surface-dark: #161d2c;
+      --surface-muted-light: #eef2f8;
+      --surface-muted-dark: #1f293d;
+      --border-light: #d7dfec;
+      --border-dark: #2c3850;
+      --text-light: #131b2b;
+      --text-dark: #ecf1fb;
+      --muted-light: #52607a;
+      --muted-dark: #9aa9c4;
+      --brand-light: #1d4ed8;
+      --brand-dark: #60a5fa;
+      --brand-text-light: #ffffff;
+      --brand-text-dark: #071426;
+      --ok-light: #15803d;
+      --ok-dark: #4ade80;
+      --ok-bg-light: #dcfce7;
+      --ok-bg-dark: #132e22;
+      --warn-light: #b45309;
+      --warn-dark: #fbbf24;
+      --warn-bg-light: #fef3c7;
+      --warn-bg-dark: #332510;
+      --err-light: #c81e1e;
+      --err-dark: #f87171;
+      --err-bg-light: #fee2e2;
+      --err-bg-dark: #38181b;
+      --scroll-track-light: #e7ecf4;
+      --scroll-track-dark: #182132;
+      --scroll-thumb-light: #6b7280;
+      --scroll-thumb-dark: #64748b;
+
+      --bg: var(--bg-light);
+      --surface: var(--surface-light);
+      --surface-muted: var(--surface-muted-light);
+      --border: var(--border-light);
+      --text: var(--text-light);
+      --muted: var(--muted-light);
+      --brand: var(--brand-light);
+      --brand-text: var(--brand-text-light);
+      --ok: var(--ok-light);
+      --ok-bg: var(--ok-bg-light);
+      --warn: var(--warn-light);
+      --warn-bg: var(--warn-bg-light);
+      --err: var(--err-light);
+      --err-bg: var(--err-bg-light);
+      --scroll-track: var(--scroll-track-light);
+      --scroll-thumb: var(--scroll-thumb-light);
+
+      color-scheme: light dark;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.45;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: var(--bg-dark);
+        --surface: var(--surface-dark);
+        --surface-muted: var(--surface-muted-dark);
+        --border: var(--border-dark);
+        --text: var(--text-dark);
+        --muted: var(--muted-dark);
+        --brand: var(--brand-dark);
+        --brand-text: var(--brand-text-dark);
+        --ok: var(--ok-dark);
+        --ok-bg: var(--ok-bg-dark);
+        --warn: var(--warn-dark);
+        --warn-bg: var(--warn-bg-dark);
+        --err: var(--err-dark);
+        --err-bg: var(--err-bg-dark);
+        --scroll-track: var(--scroll-track-dark);
+        --scroll-thumb: var(--scroll-thumb-dark);
+      }
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+      color-scheme: dark;
+    }
+    :root:has(> head > meta[name="color-scheme"][content="light"]) {
+      color-scheme: light;
+    }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --surface: light-dark(var(--surface-light), var(--surface-dark));
+        --surface-muted: light-dark(var(--surface-muted-light), var(--surface-muted-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --text: light-dark(var(--text-light), var(--text-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --brand: light-dark(var(--brand-light), var(--brand-dark));
+        --brand-text: light-dark(var(--brand-text-light), var(--brand-text-dark));
+        --ok: light-dark(var(--ok-light), var(--ok-dark));
+        --ok-bg: light-dark(var(--ok-bg-light), var(--ok-bg-dark));
+        --warn: light-dark(var(--warn-light), var(--warn-dark));
+        --warn-bg: light-dark(var(--warn-bg-light), var(--warn-bg-dark));
+        --err: light-dark(var(--err-light), var(--err-dark));
+        --err-bg: light-dark(var(--err-bg-light), var(--err-bg-dark));
+        --scroll-track: light-dark(var(--scroll-track-light), var(--scroll-track-dark));
+        --scroll-thumb: light-dark(var(--scroll-thumb-light), var(--scroll-thumb-dark));
+      }
+    }
+
+    html {
+      accent-color: var(--brand);
+      scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    /* Header */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .topbar-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 0.85rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      margin: 0.1rem 0 0;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* Theme toggle branching without JS-only classes */
+    .theme-label-dark { display: inline; }
+    .theme-label-light { display: none; }
+    @media (prefers-color-scheme: dark) {
+      .theme-label-dark { display: none; }
+      .theme-label-light { display: inline; }
+    }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-label-dark { display: none; }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-label-light { display: inline; }
+    :root:has(> head > meta[name="color-scheme"][content="light"]) .theme-label-dark { display: inline; }
+    :root:has(> head > meta[name="color-scheme"][content="light"]) .theme-label-light { display: none; }
+
+    /* Container */
+    .container {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 1.25rem;
+      display: grid;
+      gap: 1.25rem;
+    }
+
+    /* Banner */
+    .status-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.75rem 1rem;
+      border-radius: 0.65rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 0.92rem;
+    }
+    .status-banner.visible { display: flex; }
+    .status-banner.ok { background: var(--ok-bg); color: var(--ok); border-color: var(--ok); }
+    .status-banner.err { background: var(--err-bg); color: var(--err); border-color: var(--err); }
+
+    /* KPI cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 0.9rem;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      padding: 0.95rem 1.1rem;
+    }
+
+    .kpi-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .kpi-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-top: 0.25rem;
+    }
+
+    .kpi-meta {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 0.2rem;
+    }
+
+    /* Main Layout */
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr);
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stack {
+      display: grid;
+      gap: 1.25rem;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.8rem;
+      padding: 1.1rem;
+    }
+
+    .panel-sticky {
+      position: sticky;
+      top: 5.2rem;
+    }
+
+    @media (max-width: 980px) {
+      .panel-sticky { position: static; }
+    }
+
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    /* Buttons & Inputs */
+    button, input, select {
+      font: inherit;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      padding: 0.48rem 0.85rem;
+      border-radius: 0.5rem;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn:hover:not(:disabled) {
+      filter: brightness(0.95);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--brand);
+      color: var(--brand-text);
+      border-color: var(--brand);
+    }
+
+    .btn-danger {
+      background: var(--err-bg);
+      color: var(--err);
+      border-color: var(--err);
+    }
+
+    .btn-sm {
+      padding: 0.3rem 0.6rem;
+      font-size: 0.8rem;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+      margin-bottom: 0.85rem;
+      align-items: center;
+    }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .pill {
+      padding: 0.32rem 0.7rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .pill[aria-pressed="true"] {
+      background: var(--brand);
+      color: var(--brand-text);
+      border-color: var(--brand);
+    }
+
+    .input, select {
+      width: 100%;
+      padding: 0.5rem 0.7rem;
+      border-radius: 0.5rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+
+    .search-input {
+      flex: 1 1 200px;
+      min-width: 180px;
+    }
+
+    .qty-input {
+      width: 4.1rem;
+      padding: 0.3rem 0.45rem;
+      text-align: center;
+    }
+
+    /* Validation after interaction */
+    .field {
+      display: grid;
+      gap: 0.25rem;
+      margin-bottom: 0.8rem;
+    }
+
+    .field label {
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+
+    .hint {
+      display: block;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .error-msg {
+      display: none;
+      color: var(--err);
+      font-size: 0.82rem;
+      margin-top: 0.15rem;
+    }
+
+    :is(input, select):is(:user-invalid, .user-invalid-fallback) {
+      border-color: var(--err);
+      background-color: var(--err-bg);
+    }
+
+    :is(input, select):is(:user-invalid, .user-invalid-fallback) + .error-msg {
+      display: block;
+    }
+
+    :is(input, select):is(:user-valid, .user-valid-fallback) {
+      border-color: var(--ok);
+    }
+
+    /* Responsive tables */
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      max-block-size: min(440px, 65vh);
+      container-type: inline-size;
+      border: 1px solid var(--border);
+      border-radius: 0.65rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      padding: 0.6rem 0.75rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    thead th {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+      background: var(--surface-muted);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+    }
+
+    tbody th {
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: 1;
+      background: var(--surface);
+      font-weight: 600;
+    }
+
+    tbody tr:last-child th,
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .actions-cell {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      align-items: center;
+    }
+
+    @container (width < 560px) {
+      .responsive-stack,
+      .responsive-stack thead,
+      .responsive-stack tbody,
+      .responsive-stack tr,
+      .responsive-stack th,
+      .responsive-stack td {
+        display: block;
+      }
+
+      .responsive-stack thead {
+        display: none;
+      }
+
+      .responsive-stack tr {
+        margin-block-end: 0.85rem;
+        border: 1px solid var(--border);
+        border-radius: 0.55rem;
+        background: var(--surface);
+      }
+
+      .responsive-stack tbody th {
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 2;
+        background: var(--surface-muted);
+        border-radius: 0.55rem 0.55rem 0 0;
+      }
+
+      .responsive-stack td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.75rem;
+        text-align: left;
+      }
+
+      .responsive-stack td::before {
+        content: attr(data-label) ": ";
+        font-weight: 600;
+        color: var(--muted);
+        font-size: 0.8rem;
+      }
+
+      .catalog-table {
+        --label-2: "Category";
+        --label-3: "Price";
+        --label-4: "Stock";
+        --label-5: "Actions";
+      }
+      .catalog-table td:nth-child(2)::before { content: var(--label-2) ": "; }
+      .catalog-table td:nth-child(3)::before { content: var(--label-3) ": "; }
+      .catalog-table td:nth-child(4)::before { content: var(--label-4) ": "; }
+      .catalog-table td:nth-child(5)::before { content: var(--label-5) ": "; }
+
+      .sessions-table {
+        --label-2: "Items";
+        --label-3: "Total";
+        --label-4: "Status";
+        --label-5: "Actions";
+      }
+      .sessions-table td:nth-child(2)::before { content: var(--label-2) ": "; }
+      .sessions-table td:nth-child(3)::before { content: var(--label-3) ": "; }
+      .sessions-table td:nth-child(4)::before { content: var(--label-4) ": "; }
+      .sessions-table td:nth-child(5)::before { content: var(--label-5) ": "; }
+
+      .orders-table {
+        --label-2: "Customer";
+        --label-3: "Method";
+        --label-4: "Total";
+        --label-5: "Receipt";
+      }
+      .orders-table td:nth-child(2)::before { content: var(--label-2) ": "; }
+      .orders-table td:nth-child(3)::before { content: var(--label-3) ": "; }
+      .orders-table td:nth-child(4)::before { content: var(--label-4) ": "; }
+      .orders-table td:nth-child(5)::before { content: var(--label-5) ": "; }
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-block;
+      padding: 0.16rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: var(--surface-muted);
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .badge-ok { background: var(--ok-bg); color: var(--ok); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn); }
+    .badge-err { background: var(--err-bg); color: var(--err); }
+
+    /* Cart & Checkout */
+    .session-bar {
+      display: grid;
+      gap: 0.65rem;
+      padding-bottom: 0.85rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 0.85rem;
+    }
+
+    .inline-form {
+      display: flex;
+      gap: 0.45rem;
+      align-items: start;
+    }
+
+    .inline-form .field {
+      flex: 1;
+      margin-bottom: 0;
+    }
+
+    .cart-summary {
+      display: grid;
+      gap: 0.35rem;
+      padding: 0.75rem;
+      border-radius: 0.6rem;
+      background: var(--surface-muted);
+      margin: 0.85rem 0;
+      font-size: 0.9rem;
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .summary-total {
+      font-size: 1.05rem;
+      font-weight: 700;
+      padding-top: 0.35rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .gateway-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.4rem;
+      margin-bottom: 0.8rem;
+    }
+
+    .gateway-option {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      padding: 0.45rem;
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: var(--surface);
+    }
+
+    .gateway-option:has(input:checked) {
+      border-color: var(--brand);
+      background: var(--surface-muted);
+    }
+
+    .wallet-info {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 0.6rem;
+    }
+
+    /* Tabs */
+    .tab-row {
+      display: flex;
+      gap: 0.4rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.6rem;
+      margin-bottom: 0.85rem;
+    }
+
+    /* Native Modal Dialogs */
+    dialog {
+      border: 1px solid var(--border);
+      border-radius: 0.85rem;
+      background: var(--surface);
+      color: var(--text);
+      padding: 1.25rem;
+      max-width: min(540px, 92vw);
+      width: 100%;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
+    }
+
+    dialog:modal {
+      overscroll-behavior: contain;
+    }
+
+    dialog::backdrop {
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(2px);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+
+    .dialog-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .dialog-head h1 {
+      margin: 0;
+      font-size: 1.15rem;
+    }
+
+    .dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+
+    .receipt-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.84rem;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 0.55rem;
+      padding: 0.9rem;
+      white-space: pre-wrap;
+      overflow-x: auto;
+    }
+
+    .empty-state {
+      padding: 1.4rem;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <h1 class="brand-title">E-Commerce Shopping Cart System</h1>
+        <p class="brand-sub">Live Java Catalog, Cart Sessions (15m TTL), GST Tax &amp; Simulated Payment Gateways</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn" id="runDemoBtn">Run Demo Flow</button>
+        <button type="button" class="btn" id="resetBtn">Reset State</button>
+        <button type="button" class="btn" id="themeToggleBtn" aria-label="Toggle color theme">
+          <span class="theme-label-dark">Dark theme</span>
+          <span class="theme-label-light">Light theme</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="statusBanner" class="status-banner" role="status" aria-live="polite">
+      <span id="statusBannerText"></span>
+      <button type="button" class="btn btn-sm" id="dismissBannerBtn">Dismiss</button>
+    </div>
+
+    <section class="kpi-grid" aria-label="System Metrics">
+      <article class="kpi-card">
+        <div class="kpi-label">Catalog Products</div>
+        <div class="kpi-value" id="kpiProducts">0</div>
+        <div class="kpi-meta" id="kpiStock">0 units in stock</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">Active Sessions</div>
+        <div class="kpi-value" id="kpiSessions">0</div>
+        <div class="kpi-meta" id="kpiSessionTimeout">15 min inactivity timeout</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">Completed Orders</div>
+        <div class="kpi-value" id="kpiOrders">0</div>
+        <div class="kpi-meta">Across Credit Card, UPI &amp; Wallet</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">Gross Revenue</div>
+        <div class="kpi-value" id="kpiRevenue">Rs. 0.00</div>
+        <div class="kpi-meta">Subtotal + category tax</div>
+      </article>
+    </section>
+
+    <div class="main-grid">
+      <!-- Left Column: Catalog + Sessions & Orders -->
+      <div class="stack">
+        <section class="panel" aria-labelledby="catalogHeading">
+          <div class="panel-head">
+            <h2 class="panel-title" id="catalogHeading">Product Catalog &amp; Admin</h2>
+            <button type="button" class="btn btn-primary btn-sm" id="openAddProductBtn">+ Add Product</button>
+          </div>
+
+          <div class="toolbar">
+            <input type="search" id="searchInput" class="input search-input" placeholder="Search products by name or ID..." aria-label="Search products">
+            <div class="filter-pills" id="categoryFilters" role="group" aria-label="Filter by category"></div>
+          </div>
+
+          <div tabindex="0" role="region" aria-labelledby="catalogTableCaption" class="table-wrapper">
+            <table class="responsive-stack catalog-table">
+              <caption id="catalogTableCaption" class="visually-hidden">Product catalog with prices, stock, and cart actions</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Product</th>
+                  <th scope="col">Category</th>
+                  <th scope="col" class="num">Price</th>
+                  <th scope="col" class="num">Stock</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="catalogBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="activityHeading">
+          <div class="panel-head">
+            <h2 class="panel-title" id="activityHeading">Sessions &amp; Order History</h2>
+            <div class="actions-cell">
+              <button type="button" class="btn btn-sm" id="cleanupSessionsBtn">Cleanup Expired</button>
+            </div>
+          </div>
+
+          <div class="tab-row" role="tablist" aria-label="Sessions and Orders">
+            <button type="button" class="pill" role="tab" id="tabSessions" aria-selected="true" aria-controls="panelSessions">Cart Sessions</button>
+            <button type="button" class="pill" role="tab" id="tabOrders" aria-selected="false" aria-controls="panelOrders">Completed Orders</button>
+          </div>
+
+          <div id="panelSessions" role="tabpanel" aria-labelledby="tabSessions">
+            <div tabindex="0" role="region" aria-labelledby="sessionsCaption" class="table-wrapper">
+              <table class="responsive-stack sessions-table">
+                <caption id="sessionsCaption" class="visually-hidden">Active and expired shopping cart sessions</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Session</th>
+                    <th scope="col" class="num">Items</th>
+                    <th scope="col" class="num">Total</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="sessionsBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="panelOrders" role="tabpanel" aria-labelledby="tabOrders" hidden>
+            <div tabindex="0" role="region" aria-labelledby="ordersCaption" class="table-wrapper">
+              <table class="responsive-stack orders-table">
+                <caption id="ordersCaption" class="visually-hidden">Completed orders and receipts</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Order</th>
+                    <th scope="col">Customer</th>
+                    <th scope="col">Method</th>
+                    <th scope="col" class="num">Total</th>
+                    <th scope="col">Receipt</th>
+                  </tr>
+                </thead>
+                <tbody id="ordersBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Active Cart + Payment Checkout -->
+      <aside class="panel panel-sticky" aria-labelledby="cartHeading">
+        <div class="panel-head">
+          <h2 class="panel-title" id="cartHeading">Active Cart &amp; Checkout</h2>
+          <span class="badge" id="activeSessionBadge">No session</span>
+        </div>
+
+        <div class="session-bar">
+          <div class="field" style="margin-bottom:0">
+            <label for="sessionSelect">Select Active Session</label>
+            <select id="sessionSelect">
+              <option value="">-- Start or pick a session --</option>
+            </select>
+          </div>
+
+          <form id="newSessionForm" class="inline-form" novalidate>
+            <div class="field">
+              <label for="customerNameInput">New Customer Session</label>
+              <span id="customerHint" class="hint">Enter customer name to open a 15m cart session</span>
+              <input
+                type="text"
+                id="customerNameInput"
+                class="input"
+                placeholder="e.g. Alice"
+                required
+                minlength="1"
+                aria-describedby="customerHint"
+                data-error="customerError"
+              >
+              <div id="customerError" class="error-msg">
+                <span role="img" aria-label="Error">❌</span> Please enter a customer name.
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary" style="margin-top: 2.35rem;">Start</button>
+          </form>
+        </div>
+
+        <div id="cartItemsContainer"></div>
+
+        <div class="cart-summary" id="cartSummary" hidden>
+          <div class="summary-row"><span>Subtotal</span><strong id="cartSubtotal">Rs. 0.00</strong></div>
+          <div class="summary-row"><span>Category GST Tax</span><strong id="cartTax">Rs. 0.00</strong></div>
+          <div class="summary-row summary-total"><span>Total Payable</span><span id="cartTotal">Rs. 0.00</span></div>
+        </div>
+
+        <form id="checkoutForm" novalidate>
+          <div class="gateway-grid" role="radiogroup" aria-label="Payment gateway">
+            <label class="gateway-option">
+              <input type="radio" name="gateway" value="credit card" checked> Credit Card
+            </label>
+            <label class="gateway-option">
+              <input type="radio" name="gateway" value="upi"> UPI
+            </label>
+            <label class="gateway-option">
+              <input type="radio" name="gateway" value="wallet"> Wallet
+            </label>
+          </div>
+
+          <div id="gatewayCreditCard" class="field">
+            <label for="cardNumberInput">Card Number</label>
+            <span id="cardHint" class="hint">16 digits (ending in 0000 simulates bank decline; max Rs. 200,000)</span>
+            <input
+              type="text"
+              id="cardNumberInput"
+              class="input"
+              inputmode="numeric"
+              autocomplete="cc-number"
+              pattern="\d{16}"
+              placeholder="4111111111111234"
+              required
+              aria-describedby="cardHint"
+              data-error="cardError"
+            >
+            <div id="cardError" class="error-msg">
+              <span role="img" aria-label="Error">❌</span> Enter a valid 16-digit card number.
+            </div>
+          </div>
+
+          <div id="gatewayUpi" class="field" hidden>
+            <label for="upiInput">UPI ID</label>
+            <span id="upiHint" class="hint">Format: name@bank (per-txn limit Rs. 100,000)</span>
+            <input
+              type="text"
+              id="upiInput"
+              class="input"
+              pattern="[\w.\-]+@[\w]+"
+              placeholder="alice@okaxis"
+              aria-describedby="upiHint"
+              data-error="upiError"
+            >
+            <div id="upiError" class="error-msg">
+              <span role="img" aria-label="Error">❌</span> Enter a UPI ID in the format name@bank.
+            </div>
+          </div>
+
+          <div id="gatewayWallet" class="field" hidden>
+            <label for="walletInput">Wallet Username</label>
+            <span id="walletHint" class="hint">Demo accounts: alice or bob</span>
+            <input
+              type="text"
+              id="walletInput"
+              class="input"
+              placeholder="alice"
+              aria-describedby="walletHint"
+              data-error="walletError"
+            >
+            <div id="walletError" class="error-msg">
+              <span role="img" aria-label="Error">❌</span> Enter a wallet username (e.g. alice or bob).
+            </div>
+            <div id="walletBalancesText" class="wallet-info"></div>
+          </div>
+
+          <button type="submit" class="btn btn-primary" id="checkoutBtn" style="width:100%" disabled>
+            Complete Checkout &amp; Generate Receipt
+          </button>
+        </form>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Modal: Add Product -->
+  <dialog id="addProductDialog" closedby="any" aria-labelledby="addProductTitle">
+    <div class="dialog-head">
+      <h1 id="addProductTitle">Add Catalog Product</h1>
+      <form method="dialog">
+        <button type="submit" class="btn btn-sm" value="cancel">Close</button>
+      </form>
+    </div>
+    <form id="addProductForm" novalidate>
+      <div class="field">
+        <label for="prodIdInput">Product ID</label>
+        <span id="prodIdHint" class="hint">Unique SKU code (e.g. P103)</span>
+        <input type="text" id="prodIdInput" class="input" required autofocus aria-describedby="prodIdHint" data-error="prodIdError">
+        <div id="prodIdError" class="error-msg"><span role="img" aria-label="Error">❌</span> Product ID is required.</div>
+      </div>
+      <div class="field">
+        <label for="prodNameInput">Product Name</label>
+        <span id="prodNameHint" class="hint">Display name shown in catalog and receipts</span>
+        <input type="text" id="prodNameInput" class="input" required aria-describedby="prodNameHint" data-error="prodNameError">
+        <div id="prodNameError" class="error-msg"><span role="img" aria-label="Error">❌</span> Product name is required.</div>
+      </div>
+      <div class="field">
+        <label for="prodPriceInput">Unit Price (Rs.)</label>
+        <span id="prodPriceHint" class="hint">Non-negative price before tax</span>
+        <input type="number" id="prodPriceInput" class="input" min="0" step="0.01" required aria-describedby="prodPriceHint" data-error="prodPriceError">
+        <div id="prodPriceError" class="error-msg"><span role="img" aria-label="Error">❌</span> Enter a valid non-negative price.</div>
+      </div>
+      <div class="field">
+        <label for="prodStockInput">Initial Stock</label>
+        <span id="prodStockHint" class="hint">Whole number of available units</span>
+        <input type="number" id="prodStockInput" class="input" min="0" step="1" required aria-describedby="prodStockHint" data-error="prodStockError">
+        <div id="prodStockError" class="error-msg"><span role="img" aria-label="Error">❌</span> Enter a valid stock count (0 or more).</div>
+      </div>
+      <div class="field">
+        <label for="prodCategorySelect">Category</label>
+        <select id="prodCategorySelect" required></select>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn" id="cancelAddProductBtn">Cancel</button>
+        <button type="submit" class="btn btn-primary">Add Product</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal: Restock Product -->
+  <dialog id="restockDialog" closedby="any" aria-labelledby="restockTitle">
+    <div class="dialog-head">
+      <h1 id="restockTitle">Restock Product</h1>
+      <form method="dialog">
+        <button type="submit" class="btn btn-sm" value="cancel">Close</button>
+      </form>
+    </div>
+    <form id="restockForm" novalidate>
+      <p id="restockTargetLabel" class="hint" style="margin-top:0"></p>
+      <div class="field">
+        <label for="restockQtyInput">Units to Add</label>
+        <span id="restockQtyHint" class="hint">Positive integer quantity to add to stock</span>
+        <input type="number" id="restockQtyInput" class="input" min="1" step="1" value="5" required autofocus aria-describedby="restockQtyHint" data-error="restockQtyError">
+        <div id="restockQtyError" class="error-msg"><span role="img" aria-label="Error">❌</span> Enter a positive quantity (1 or more).</div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn" id="cancelRestockBtn">Cancel</button>
+        <button type="submit" class="btn btn-primary">Confirm Restock</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal: Receipt -->
+  <dialog id="receiptDialog" closedby="any" aria-labelledby="receiptTitle">
+    <div class="dialog-head">
+      <h1 id="receiptTitle">Order Receipt</h1>
+      <form method="dialog">
+        <button type="submit" class="btn btn-sm" value="close" autofocus>Close</button>
+      </form>
+    </div>
+    <div id="receiptContent" class="receipt-box"></div>
+  </dialog>
+
+  <!-- Modal: Demo Output -->
+  <dialog id="demoDialog" closedby="any" aria-labelledby="demoTitle">
+    <div class="dialog-head">
+      <h1 id="demoTitle">Automatic Demo Output</h1>
+      <form method="dialog">
+        <button type="submit" class="btn btn-sm" value="close" autofocus>Close</button>
+      </form>
+    </div>
+    <div id="demoLogContent" class="receipt-box"></div>
+  </dialog>
+
+  <script>
+    // ---------- Theme Toggle (2-state override respecting system preference) ----------
+    (() => {
+      const meta = document.querySelector('meta[name="color-scheme"]');
+      const mq = window.matchMedia('(prefers-color-scheme: dark)');
+      const btn = document.getElementById('themeToggleBtn');
+
+      const getStored = () => {
+        try { return localStorage.getItem('color-scheme'); } catch { return null; }
+      };
+      const setStored = (val) => {
+        try {
+          if (val) localStorage.setItem('color-scheme', val);
+          else localStorage.removeItem('color-scheme');
+        } catch {}
+      };
+      const currentScheme = () => {
+        const stored = getStored();
+        if (stored === 'light' || stored === 'dark') return stored;
+        return mq.matches ? 'dark' : 'light';
+      };
+
+      btn.addEventListener('click', () => {
+        const target = currentScheme() === 'dark' ? 'light' : 'dark';
+        const sys = mq.matches ? 'dark' : 'light';
+        const nextStored = target === sys ? null : target;
+        setStored(nextStored);
+        meta.content = nextStored ?? 'light dark';
+      });
+
+      window.addEventListener('storage', (e) => {
+        if (e.key === 'color-scheme') {
+          meta.content = (e.newValue === 'light' || e.newValue === 'dark') ? e.newValue : 'light dark';
+        }
+      });
+    })();
+
+    // ---------- Dialog Fallbacks (closedby="any" + returnValue reset) ----------
+    (() => {
+      const dialogs = document.querySelectorAll('dialog');
+      for (const dialog of dialogs) {
+        dialog.addEventListener('close', () => { dialog.returnValue = ''; });
+      }
+      if (!('closedBy' in HTMLDialogElement.prototype)) {
+        const outside = (e, dialog) => {
+          const r = dialog.getBoundingClientRect();
+          return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        };
+        for (const dialog of document.querySelectorAll('dialog[closedby="any"]')) {
+          let pressedOutside = false;
+          dialog.addEventListener('pointerdown', (e) => { pressedOutside = outside(e, dialog); });
+          dialog.addEventListener('pointerup', (e) => { if (pressedOutside && outside(e, dialog)) dialog.close(); });
+        }
+      }
+    })();
+
+    // ---------- Validation After Interaction + ARIA Sync ----------
+    (() => {
+      const linkError = (el, shown) => {
+        const errorId = el.dataset.error;
+        if (!errorId) return;
+        const ids = (el.getAttribute('aria-describedby') || '').split(/\s+/).filter((id) => id && id !== errorId);
+        if (shown) ids.push(errorId);
+        if (ids.length) el.setAttribute('aria-describedby', ids.join(' '));
+        else el.removeAttribute('aria-describedby');
+      };
+
+      const announcer = document.createElement('div');
+      announcer.setAttribute('aria-live', 'polite');
+      announcer.classList.add('visually-hidden');
+      document.body.append(announcer);
+      let announceTimer;
+      let announcedField;
+
+      const spokenText = (node) => {
+        const copy = node.cloneNode(true);
+        copy.querySelectorAll('[aria-hidden="true"]').forEach((n) => n.remove());
+        copy.querySelectorAll('[role="img"][aria-label]').forEach((n) => n.replaceWith(`${n.getAttribute('aria-label')}: `));
+        return copy.textContent.replace(/\s+/g, ' ').trim();
+      };
+
+      const announceError = (el) => {
+        const error = document.getElementById(el.dataset.error);
+        if (!error) return;
+        const label = el.labels?.[0] ? `${spokenText(el.labels[0])}: ` : '';
+        clearTimeout(announceTimer);
+        announcer.textContent = '';
+        announcedField = el;
+        announceTimer = setTimeout(() => { announcer.textContent = label + spokenText(error); }, 500);
+      };
+
+      const supportsUserInvalid = CSS.supports('selector(:user-invalid)');
+      const dirtyState = new WeakMap();
+      const flagged = new WeakSet();
+      const announced = new WeakSet();
+
+      const syncAria = (el, announce = false) => {
+        if (!el.matches?.('input, select, textarea')) return;
+        let invalid;
+        if (supportsUserInvalid) {
+          invalid = el.matches(':user-invalid');
+        } else {
+          const st = dirtyState.get(el);
+          invalid = Boolean(st?.hasBlurred && st?.hasInteracted && !el.validity.valid);
+          el.classList.toggle('user-invalid-fallback', invalid);
+          el.classList.toggle('user-valid-fallback', Boolean(st?.hasBlurred && st?.hasInteracted && el.validity.valid));
+        }
+
+        if (invalid) {
+          if (announce && !announced.has(el)) {
+            announceError(el);
+            announced.add(el);
+          }
+          el.setAttribute('aria-invalid', 'true');
+          linkError(el, true);
+          flagged.add(el);
+        } else if (flagged.has(el) || el.getAttribute('aria-invalid') !== 'true') {
+          el.setAttribute('aria-invalid', 'false');
+          linkError(el, false);
+          flagged.delete(el);
+          announced.delete(el);
+          if (announcedField === el) {
+            clearTimeout(announceTimer);
+            announcer.textContent = '';
+          }
+        }
+      };
+
+      document.querySelectorAll('input, select, textarea').forEach((el) => syncAria(el));
+
+      document.addEventListener('blur', (e) => {
+        if (!supportsUserInvalid && e.target.checkValidity) {
+          const st = dirtyState.get(e.target) || { hasInteracted: false, hasBlurred: false };
+          st.hasBlurred = true;
+          dirtyState.set(e.target, st);
+        }
+        syncAria(e.target, true);
+      }, true);
+
+      document.addEventListener('input', (e) => {
+        if (!supportsUserInvalid && e.target.checkValidity) {
+          const st = dirtyState.get(e.target) || { hasInteracted: false, hasBlurred: false };
+          st.hasInteracted = true;
+          dirtyState.set(e.target, st);
+        }
+        if (e.target.hasAttribute('aria-invalid')) syncAria(e.target);
+      });
+
+      document.addEventListener('change', (e) => {
+        if (!supportsUserInvalid && e.target.checkValidity) {
+          const st = dirtyState.get(e.target) || { hasInteracted: false, hasBlurred: false };
+          st.hasInteracted = true;
+          st.hasBlurred = true;
+          dirtyState.set(e.target, st);
+        }
+        syncAria(e.target, true);
+      }, true);
+
+      document.addEventListener('invalid', (e) => {
+        if (!supportsUserInvalid) {
+          dirtyState.set(e.target, { hasInteracted: true, hasBlurred: true });
+        }
+        announced.add(e.target);
+        syncAria(e.target);
+      }, true);
+
+      document.addEventListener('reset', (e) => {
+        setTimeout(() => [...e.target.elements].forEach((el) => {
+          dirtyState.delete(el);
+          el.classList.remove('user-invalid-fallback', 'user-valid-fallback');
+          syncAria(el);
+        }));
+      }, true);
+    })();
+
+    // ---------- Dashboard Application State & API ----------
+    const App = {
+      state: null,
+      selectedSessionId: '',
+      categoryFilter: 'ALL',
+      searchQuery: '',
+      restockProductId: '',
+    };
+
+    const fmtMoney = (n) => 'Rs. ' + Number(n || 0).toFixed(2);
+    const fmtPct = (rate) => Math.round(Number(rate || 0) * 100) + '%';
+
+    function showBanner(message, type = 'ok') {
+      const banner = document.getElementById('statusBanner');
+      const text = document.getElementById('statusBannerText');
+      banner.className = 'status-banner visible ' + type;
+      text.textContent = message;
+    }
+
+    document.getElementById('dismissBannerBtn').addEventListener('click', () => {
+      document.getElementById('statusBanner').className = 'status-banner';
+    });
+
+    async function api(path, method = 'GET', payload = null) {
+      const opts = { method, headers: {} };
+      if (payload !== null) {
+        opts.headers['Content-Type'] = 'application/json';
+        opts.body = JSON.stringify(payload);
+      }
+      const res = await fetch(path, opts);
+      const data = await res.json();
+      if (!res.ok || data.ok === false) {
+        const err = new Error(data.error || 'Request failed');
+        err.expired = Boolean(data.expired);
+        throw err;
+      }
+      return data;
+    }
+
+    function applyState(nextState) {
+      App.state = nextState;
+      const sessions = nextState.sessions || [];
+      if (!sessions.some((s) => s.sessionId === App.selectedSessionId)) {
+        const firstActive = sessions.find((s) => !s.expired && !s.checkedOut);
+        App.selectedSessionId = firstActive ? firstActive.sessionId : (sessions[0]?.sessionId || '');
+      }
+      renderAll();
+    }
+
+    function renderAll() {
+      const s = App.state;
+      if (!s) return;
+      renderKpis(s);
+      renderCategoryFilters(s);
+      renderCatalog(s);
+      renderSessions(s);
+      renderOrders(s);
+      renderActiveCart(s);
+      renderWalletInfo(s);
+    }
+
+    function renderKpis(s) {
+      document.getElementById('kpiProducts').textContent = s.stats.productCount;
+      document.getElementById('kpiStock').textContent = `${s.stats.totalStock} units in stock`;
+      document.getElementById('kpiSessions').textContent = s.stats.activeSessionCount;
+      document.getElementById('kpiSessionTimeout').textContent = `${s.timeoutMinutes} min inactivity timeout`;
+      document.getElementById('kpiOrders').textContent = s.stats.orderCount;
+      document.getElementById('kpiRevenue').textContent = fmtMoney(s.stats.revenue);
+    }
+
+    function renderCategoryFilters(s) {
+      const wrap = document.getElementById('categoryFilters');
+      wrap.replaceChildren();
+      const allBtn = document.createElement('button');
+      allBtn.type = 'button';
+      allBtn.className = 'pill';
+      allBtn.textContent = 'All';
+      allBtn.setAttribute('aria-pressed', String(App.categoryFilter === 'ALL'));
+      allBtn.addEventListener('click', () => { App.categoryFilter = 'ALL'; renderAll(); });
+      wrap.append(allBtn);
+
+      for (const cat of s.categories) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pill';
+        btn.textContent = `${cat.name} (${fmtPct(cat.taxRate)})`;
+        btn.setAttribute('aria-pressed', String(App.categoryFilter === cat.name));
+        btn.addEventListener('click', () => { App.categoryFilter = cat.name; renderAll(); });
+        wrap.append(btn);
+      }
+
+      const select = document.getElementById('prodCategorySelect');
+      if (select.options.length === 0) {
+        for (const cat of s.categories) {
+          const opt = document.createElement('option');
+          opt.value = cat.name;
+          opt.textContent = `${cat.name} (Tax ${fmtPct(cat.taxRate)})`;
+          select.append(opt);
+        }
+      }
+    }
+
+    function renderCatalog(s) {
+      const tbody = document.getElementById('catalogBody');
+      tbody.replaceChildren();
+      const q = App.searchQuery.trim().toLowerCase();
+      const filtered = s.products.filter((p) => {
+        const matchCat = App.categoryFilter === 'ALL' || p.category === App.categoryFilter;
+        const matchQ = !q || p.name.toLowerCase().includes(q) || p.id.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+
+      if (filtered.length === 0) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 5;
+        td.className = 'empty-state';
+        td.textContent = 'No matching products found.';
+        tr.append(td);
+        tbody.append(tr);
+        return;
+      }
+
+      for (const p of filtered) {
+        const tr = document.createElement('tr');
+
+        const th = document.createElement('th');
+        th.scope = 'row';
+        const title = document.createElement('div');
+        title.textContent = p.name;
+        const sku = document.createElement('div');
+        sku.className = 'hint';
+        sku.textContent = p.id;
+        th.append(title, sku);
+
+        const tdCat = document.createElement('td');
+        const catBadge = document.createElement('span');
+        catBadge.className = 'badge';
+        catBadge.textContent = `${p.category} · ${fmtPct(p.taxRate)} GST`;
+        tdCat.append(catBadge);
+
+        const tdPrice = document.createElement('td');
+        tdPrice.className = 'num';
+        tdPrice.textContent = fmtMoney(p.price);
+
+        const tdStock = document.createElement('td');
+        tdStock.className = 'num';
+        const stockBadge = document.createElement('span');
+        stockBadge.className = 'badge ' + (p.stock === 0 ? 'badge-err' : p.stock <= 5 ? 'badge-warn' : 'badge-ok');
+        stockBadge.textContent = p.stock === 0 ? 'Out of stock' : `${p.stock} left`;
+        tdStock.append(stockBadge);
+
+        const tdActions = document.createElement('td');
+        const actionsWrap = document.createElement('div');
+        actionsWrap.className = 'actions-cell';
+
+        const qtyInput = document.createElement('input');
+        qtyInput.type = 'number';
+        qtyInput.min = '1';
+        qtyInput.max = String(Math.max(1, p.stock));
+        qtyInput.value = '1';
+        qtyInput.className = 'input qty-input';
+        qtyInput.setAttribute('aria-label', `Quantity for ${p.name}`);
+
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.className = 'btn btn-primary btn-sm';
+        addBtn.textContent = 'Add';
+        addBtn.addEventListener('click', () => handleAddToCart(p.id, Number(qtyInput.value)));
+
+        const restockBtn = document.createElement('button');
+        restockBtn.type = 'button';
+        restockBtn.className = 'btn btn-sm';
+        restockBtn.textContent = 'Restock';
+        restockBtn.addEventListener('click', () => openRestockDialog(p));
+
+        actionsWrap.append(qtyInput, addBtn, restockBtn);
+        tdActions.append(actionsWrap);
+
+        tr.append(th, tdCat, tdPrice, tdStock, tdActions);
+        tbody.append(tr);
+      }
+    }
+
+    function renderSessions(s) {
+      const tbody = document.getElementById('sessionsBody');
+      tbody.replaceChildren();
+      if (s.sessions.length === 0) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 5;
+        td.className = 'empty-state';
+        td.textContent = 'No active cart sessions. Start a customer session on the right.';
+        tr.append(td);
+        tbody.append(tr);
+        return;
+      }
+
+      for (const sess of s.sessions) {
+        const tr = document.createElement('tr');
+
+        const th = document.createElement('th');
+        th.scope = 'row';
+        const nameEl = document.createElement('div');
+        nameEl.textContent = `${sess.sessionId} — ${sess.customerName}`;
+        const meta = document.createElement('div');
+        meta.className = 'hint';
+        meta.textContent = `Last active ${sess.lastActive.replace('T', ' ')}`;
+        th.append(nameEl, meta);
+
+        const tdItems = document.createElement('td');
+        tdItems.className = 'num';
+        const count = sess.items.reduce((acc, it) => acc + it.quantity, 0);
+        tdItems.textContent = String(count);
+
+        const tdTotal = document.createElement('td');
+        tdTotal.className = 'num';
+        tdTotal.textContent = fmtMoney(sess.total);
+
+        const tdStatus = document.createElement('td');
+        const badge = document.createElement('span');
+        badge.className = 'badge ' + (sess.expired ? 'badge-err' : 'badge-ok');
+        badge.textContent = sess.expired ? 'Expired' : 'Active';
+        tdStatus.append(badge);
+
+        const tdActions = document.createElement('td');
+        const wrap = document.createElement('div');
+        wrap.className = 'actions-cell';
+
+        const selectBtn = document.createElement('button');
+        selectBtn.type = 'button';
+        selectBtn.className = 'btn btn-sm';
+        selectBtn.textContent = sess.sessionId === App.selectedSessionId ? 'Selected' : 'Select';
+        selectBtn.addEventListener('click', () => {
+          App.selectedSessionId = sess.sessionId;
+          renderAll();
+        });
+
+        const expireBtn = document.createElement('button');
+        expireBtn.type = 'button';
+        expireBtn.className = 'btn btn-sm';
+        expireBtn.textContent = 'Expire (30m)';
+        expireBtn.disabled = sess.expired;
+        expireBtn.addEventListener('click', async () => {
+          try {
+            const res = await api('/api/sessions/expire', 'POST', { sessionId: sess.sessionId });
+            applyState(res.state);
+            showBanner(`Backdated ${sess.sessionId} by 30 minutes to simulate inactivity timeout.`, 'ok');
+          } catch (err) {
+            showBanner(err.message, 'err');
+          }
+        });
+
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'btn btn-danger btn-sm';
+        closeBtn.textContent = 'Close';
+        closeBtn.addEventListener('click', async () => {
+          try {
+            const res = await api('/api/sessions/close', 'POST', { sessionId: sess.sessionId });
+            applyState(res.state);
+            showBanner(`Closed session ${sess.sessionId}.`, 'ok');
+          } catch (err) {
+            showBanner(err.message, 'err');
+          }
+        });
+
+        wrap.append(selectBtn, expireBtn, closeBtn);
+        tdActions.append(wrap);
+        tr.append(th, tdItems, tdTotal, tdStatus, tdActions);
+        tbody.append(tr);
+      }
+    }
+
+    function renderOrders(s) {
+      const tbody = document.getElementById('ordersBody');
+      tbody.replaceChildren();
+      if (s.orders.length === 0) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 5;
+        td.className = 'empty-state';
+        td.textContent = 'No completed orders yet.';
+        tr.append(td);
+        tbody.append(tr);
+        return;
+      }
+
+      for (const ord of s.orders) {
+        const tr = document.createElement('tr');
+
+        const th = document.createElement('th');
+        th.scope = 'row';
+        const idEl = document.createElement('div');
+        idEl.textContent = ord.orderId;
+        const timeEl = document.createElement('div');
+        timeEl.className = 'hint';
+        timeEl.textContent = ord.transactionId;
+        th.append(idEl, timeEl);
+
+        const tdCust = document.createElement('td');
+        tdCust.textContent = ord.customer;
+
+        const tdMethod = document.createElement('td');
+        const badge = document.createElement('span');
+        badge.className = 'badge';
+        badge.textContent = ord.paymentMethod;
+        tdMethod.append(badge);
+
+        const tdTotal = document.createElement('td');
+        tdTotal.className = 'num';
+        tdTotal.textContent = fmtMoney(ord.total);
+
+        const tdAction = document.createElement('td');
+        const viewBtn = document.createElement('button');
+        viewBtn.type = 'button';
+        viewBtn.className = 'btn btn-sm';
+        viewBtn.textContent = 'View Receipt';
+        viewBtn.addEventListener('click', () => openReceiptDialog(ord));
+        tdAction.append(viewBtn);
+
+        tr.append(th, tdCust, tdMethod, tdTotal, tdAction);
+        tbody.append(tr);
+      }
+    }
+
+    function renderActiveCart(s) {
+      const select = document.getElementById('sessionSelect');
+      select.replaceChildren();
+      const placeholder = document.createElement('option');
+      placeholder.value = '';
+      placeholder.textContent = s.sessions.length ? '-- Select session --' : '-- No active sessions --';
+      select.append(placeholder);
+
+      for (const sess of s.sessions) {
+        const opt = document.createElement('option');
+        opt.value = sess.sessionId;
+        opt.textContent = `${sess.sessionId} — ${sess.customerName}${sess.expired ? ' (Expired)' : ''}`;
+        select.append(opt);
+      }
+      select.value = App.selectedSessionId;
+
+      const active = s.sessions.find((sess) => sess.sessionId === App.selectedSessionId);
+      const badge = document.getElementById('activeSessionBadge');
+      const itemsWrap = document.getElementById('cartItemsContainer');
+      const summary = document.getElementById('cartSummary');
+      const checkoutBtn = document.getElementById('checkoutBtn');
+
+      itemsWrap.replaceChildren();
+
+      if (!active) {
+        badge.className = 'badge';
+        badge.textContent = 'No session';
+        summary.hidden = true;
+        checkoutBtn.disabled = true;
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.textContent = 'Start a customer session above, then add products from the catalog.';
+        itemsWrap.append(empty);
+        return;
+      }
+
+      badge.className = 'badge ' + (active.expired ? 'badge-err' : 'badge-ok');
+      badge.textContent = `${active.sessionId} · ${active.expired ? 'Expired' : active.customerName}`;
+
+      if (active.items.length === 0) {
+        summary.hidden = true;
+        checkoutBtn.disabled = true;
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.textContent = 'Cart is empty. Click "Add" on any product in the catalog.';
+        itemsWrap.append(empty);
+        return;
+      }
+
+      const list = document.createElement('div');
+      list.className = 'table-wrapper';
+      list.setAttribute('tabindex', '0');
+      list.setAttribute('role', 'region');
+      list.setAttribute('aria-label', 'Items in active shopping cart');
+
+      const table = document.createElement('table');
+      const thead = document.createElement('thead');
+      const headRow = document.createElement('tr');
+      for (const col of ['Item', 'Qty', 'Total', '']) {
+        const th = document.createElement('th');
+        th.scope = 'col';
+        th.textContent = col;
+        if (col === 'Total') th.className = 'num';
+        headRow.append(th);
+      }
+      thead.append(headRow);
+      const tbody = document.createElement('tbody');
+
+      for (const item of active.items) {
+        const tr = document.createElement('tr');
+
+        const th = document.createElement('th');
+        th.scope = 'row';
+        const nm = document.createElement('div');
+        nm.textContent = item.name;
+        const sub = document.createElement('div');
+        sub.className = 'hint';
+        sub.textContent = `${fmtMoney(item.unitPrice)} · ${fmtPct(item.taxRate)} tax`;
+        th.append(nm, sub);
+
+        const tdQty = document.createElement('td');
+        const qtyBox = document.createElement('div');
+        qtyBox.className = 'actions-cell';
+
+        const minusBtn = document.createElement('button');
+        minusBtn.type = 'button';
+        minusBtn.className = 'btn btn-sm';
+        minusBtn.textContent = '−';
+        minusBtn.setAttribute('aria-label', `Decrease quantity of ${item.name}`);
+        minusBtn.addEventListener('click', () => updateCartQty(active.sessionId, item.productId, item.quantity - 1));
+
+        const qtyVal = document.createElement('span');
+        qtyVal.textContent = String(item.quantity);
+        qtyVal.style.minWidth = '1.4rem';
+        qtyVal.style.textAlign = 'center';
+
+        const plusBtn = document.createElement('button');
+        plusBtn.type = 'button';
+        plusBtn.className = 'btn btn-sm';
+        plusBtn.textContent = '+';
+        plusBtn.setAttribute('aria-label', `Increase quantity of ${item.name}`);
+        plusBtn.addEventListener('click', () => updateCartQty(active.sessionId, item.productId, item.quantity + 1));
+
+        qtyBox.append(minusBtn, qtyVal, plusBtn);
+        tdQty.append(qtyBox);
+
+        const tdTotal = document.createElement('td');
+        tdTotal.className = 'num';
+        tdTotal.textContent = fmtMoney(item.lineTotal);
+
+        const tdRm = document.createElement('td');
+        const rmBtn = document.createElement('button');
+        rmBtn.type = 'button';
+        rmBtn.className = 'btn btn-danger btn-sm';
+        rmBtn.textContent = '×';
+        rmBtn.setAttribute('aria-label', `Remove ${item.name}`);
+        rmBtn.addEventListener('click', () => removeCartItem(active.sessionId, item.productId));
+        tdRm.append(rmBtn);
+
+        tr.append(th, tdQty, tdTotal, tdRm);
+        tbody.append(tr);
+      }
+
+      table.append(thead, tbody);
+      list.append(table);
+      itemsWrap.append(list);
+
+      document.getElementById('cartSubtotal').textContent = fmtMoney(active.subtotal);
+      document.getElementById('cartTax').textContent = fmtMoney(active.tax);
+      document.getElementById('cartTotal').textContent = fmtMoney(active.total);
+      summary.hidden = false;
+      checkoutBtn.disabled = active.expired;
+    }
+
+    function renderWalletInfo(s) {
+      const el = document.getElementById('walletBalancesText');
+      const entries = Object.entries(s.walletBalances || {}).map(([user, bal]) => `${user}: ${fmtMoney(bal)}`);
+      el.textContent = entries.length ? `Current simulated balances — ${entries.join(' | ')}` : '';
+    }
+
+    // ---------- Actions ----------
+    async function handleAddToCart(productId, quantity) {
+      if (!App.selectedSessionId) {
+        showBanner('Start or select a customer cart session before adding items.', 'err');
+        document.getElementById('customerNameInput').focus();
+        return;
+      }
+      try {
+        const res = await api('/api/cart/add', 'POST', {
+          sessionId: App.selectedSessionId,
+          productId,
+          quantity: Number.isFinite(quantity) && quantity > 0 ? quantity : 1,
+        });
+        applyState(res.state);
+        showBanner(`Added item ${productId} to session ${App.selectedSessionId}.`, 'ok');
+      } catch (err) {
+        if (err.expired) await refreshState();
+        showBanner(err.message, 'err');
+      }
+    }
+
+    async function updateCartQty(sessionId, productId, quantity) {
+      try {
+        const res = await api('/api/cart/update', 'POST', { sessionId, productId, quantity });
+        applyState(res.state);
+      } catch (err) {
+        if (err.expired) await refreshState();
+        showBanner(err.message, 'err');
+      }
+    }
+
+    async function removeCartItem(sessionId, productId) {
+      try {
+        const res = await api('/api/cart/remove', 'POST', { sessionId, productId });
+        applyState(res.state);
+      } catch (err) {
+        if (err.expired) await refreshState();
+        showBanner(err.message, 'err');
+      }
+    }
+
+    function openReceiptDialog(ord) {
+      const lines = [
+        `========== RECEIPT ${ord.orderId} ==========`,
+        `Customer : ${ord.customer}`,
+        ...ord.lines.map((l) => `  ${l.productName.padEnd(22)} x${String(l.quantity).padEnd(3)} ${fmtMoney(l.lineTotal).padStart(12)}`),
+        '  --------------------------------------------',
+        `  ${'Subtotal'.padEnd(28)} ${fmtMoney(ord.subtotal).padStart(12)}`,
+        `  ${'Tax'.padEnd(28)} ${fmtMoney(ord.tax).padStart(12)}`,
+        `  ${'TOTAL'.padEnd(28)} ${fmtMoney(ord.total).padStart(12)}`,
+        `Paid via : ${ord.paymentMethod}  (Txn ${ord.transactionId})`,
+        ord.gatewayMessage ? `Gateway  : ${ord.gatewayMessage}` : '',
+        `Time     : ${ord.time.replace('T', ' ')}`,
+        '============================================='
+      ].filter(Boolean).join('\n');
+      document.getElementById('receiptContent').textContent = lines;
+      document.getElementById('receiptDialog').showModal();
+    }
+
+    function openRestockDialog(product) {
+      App.restockProductId = product.id;
+      document.getElementById('restockTargetLabel').textContent =
+        `Product: ${product.name} (${product.id}) — current stock: ${product.stock}`;
+      document.getElementById('restockForm').reset();
+      document.getElementById('restockQtyInput').value = '5';
+      document.getElementById('restockDialog').showModal();
+    }
+
+    // ---------- Event Listeners ----------
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      App.searchQuery = e.target.value;
+      renderCatalog(App.state);
+    });
+
+    document.getElementById('sessionSelect').addEventListener('change', (e) => {
+      App.selectedSessionId = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById('newSessionForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = e.currentTarget;
+      if (!form.reportValidity()) return;
+      const customerName = document.getElementById('customerNameInput').value.trim();
+      try {
+        const res = await api('/api/sessions', 'POST', { customerName });
+        App.selectedSessionId = res.sessionId;
+        form.reset();
+        applyState(res.state);
+        showBanner(`Started session ${res.sessionId} for ${customerName}.`, 'ok');
+      } catch (err) {
+        showBanner(err.message, 'err');
+      }
+    });
+
+    // Payment gateway switcher
+    const gatewayInputs = document.querySelectorAll('input[name="gateway"]');
+    function syncGatewayFields() {
+      const selected = document.querySelector('input[name="gateway"]:checked').value;
+      const cc = document.getElementById('cardNumberInput');
+      const upi = document.getElementById('upiInput');
+      const wal = document.getElementById('walletInput');
+
+      document.getElementById('gatewayCreditCard').hidden = selected !== 'credit card';
+      document.getElementById('gatewayUpi').hidden = selected !== 'upi';
+      document.getElementById('gatewayWallet').hidden = selected !== 'wallet';
+
+      cc.required = selected === 'credit card';
+      upi.required = selected === 'upi';
+      wal.required = selected === 'wallet';
+    }
+    gatewayInputs.forEach((r) => r.addEventListener('change', syncGatewayFields));
+
+    document.getElementById('checkoutForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!App.selectedSessionId) {
+        showBanner('Select an active session first.', 'err');
+        return;
+      }
+      const form = e.currentTarget;
+      if (!form.reportValidity()) return;
+
+      const gateway = document.querySelector('input[name="gateway"]:checked').value;
+      const details = {};
+      if (gateway === 'credit card') details.cardNumber = document.getElementById('cardNumberInput').value.trim();
+      if (gateway === 'upi') details.upiId = document.getElementById('upiInput').value.trim();
+      if (gateway === 'wallet') details.walletUser = document.getElementById('walletInput').value.trim();
+
+      try {
+        const res = await api('/api/checkout', 'POST', {
+          sessionId: App.selectedSessionId,
+          gateway,
+          details,
+        });
+        applyState(res.state);
+        showBanner(`Order ${res.order.orderId} confirmed! ${res.order.gatewayMessage}`, 'ok');
+        openReceiptDialog(res.order);
+      } catch (err) {
+        if (err.expired) await refreshState();
+        showBanner(err.message, 'err');
+      }
+    });
+
+    // Tabs
+    const tabSessions = document.getElementById('tabSessions');
+    const tabOrders = document.getElementById('tabOrders');
+    const panelSessions = document.getElementById('panelSessions');
+    const panelOrders = document.getElementById('panelOrders');
+
+    function activateTab(which) {
+      const isSessions = which === 'sessions';
+      tabSessions.setAttribute('aria-selected', String(isSessions));
+      tabOrders.setAttribute('aria-selected', String(!isSessions));
+      panelSessions.hidden = !isSessions;
+      panelOrders.hidden = isSessions;
+    }
+    tabSessions.addEventListener('click', () => activateTab('sessions'));
+    tabOrders.addEventListener('click', () => activateTab('orders'));
+
+    document.getElementById('cleanupSessionsBtn').addEventListener('click', async () => {
+      try {
+        const res = await api('/api/sessions/cleanup', 'POST', {});
+        applyState(res.state);
+        showBanner(`Removed ${res.removed} expired session(s).`, 'ok');
+      } catch (err) {
+        showBanner(err.message, 'err');
+      }
+    });
+
+    // Add Product Dialog
+    const addProductDialog = document.getElementById('addProductDialog');
+    document.getElementById('openAddProductBtn').addEventListener('click', () => {
+      document.getElementById('addProductForm').reset();
+      addProductDialog.showModal();
+    });
+    document.getElementById('cancelAddProductBtn').addEventListener('click', () => addProductDialog.close('cancel'));
+
+    document.getElementById('addProductForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = e.currentTarget;
+      if (!form.reportValidity()) return;
+      try {
+        const res = await api('/api/products', 'POST', {
+          id: document.getElementById('prodIdInput').value.trim(),
+          name: document.getElementById('prodNameInput').value.trim(),
+          price: Number(document.getElementById('prodPriceInput').value),
+          stock: Number(document.getElementById('prodStockInput').value),
+          category: document.getElementById('prodCategorySelect').value,
+        });
+        addProductDialog.close('confirm');
+        applyState(res.state);
+        showBanner('Product added to catalog.', 'ok');
+      } catch (err) {
+        showBanner(err.message, 'err');
+      }
+    });
+
+    // Restock Dialog
+    const restockDialog = document.getElementById('restockDialog');
+    document.getElementById('cancelRestockBtn').addEventListener('click', () => restockDialog.close('cancel'));
+    document.getElementById('restockForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = e.currentTarget;
+      if (!form.reportValidity()) return;
+      try {
+        const res = await api('/api/products/restock', 'POST', {
+          id: App.restockProductId,
+          quantity: Number(document.getElementById('restockQtyInput').value),
+        });
+        restockDialog.close('confirm');
+        applyState(res.state);
+        showBanner(`Restocked ${App.restockProductId}.`, 'ok');
+      } catch (err) {
+        showBanner(err.message, 'err');
+      }
+    });
+
+    // Demo & Reset
+    document.getElementById('runDemoBtn').addEventListener('click', async () => {
+      try {
+        const res = await api('/api/demo', 'POST', {});
+        applyState(res.state);
+        activateTab('orders');
+        document.getElementById('demoLogContent').textContent = res.log;
+        document.getElementById('demoDialog').showModal();
+        showBanner('Automatic demo completed and state updated.', 'ok');
+      } catch (err) {
+        showBanner(err.message, 'err');
+      }
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', async () => {
+      try {
+        const res = await api('/api/reset', 'POST', {});
+        applyState(res.state);
+        showBanner('System reset to initial seeded catalog and wallet balances.', 'ok');
+      } catch (err) {
+        showBanner(err.message, 'err');
+      }
+    });
+
+    async function refreshState() {
+      const state = await api('/api/state');
+      applyState(state);
+    }
+
+    syncGatewayFields();
+    refreshState().catch((err) => showBanner(err.message, 'err'));
+  </script>
+</body>
+</html>
